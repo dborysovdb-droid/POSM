@@ -457,6 +457,10 @@
     .subrow-info { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
     .subrow-name { font-size: 13.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .subrow-sub { font-size: 11px; color: var(--text-subtle); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .subrow-sub.subrow-sub-wrap { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.28; display: flex; flex-direction: column; gap: 1px; margin-top: 1px; }
+    .subrow-sub-code { font-size: 10.5px; opacity: 0.85; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .subrow-sub-date { font-size: 11px; color: var(--text-subtle); }
+    .subrow-sub-date strong { color: var(--text-muted); font-weight: 700; }
 
     .stepper { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; }
     .step-btn {
@@ -986,7 +990,7 @@
   (() => {
     'use strict';
 
-    const APP_VERSION = '1.2.0';
+    const APP_VERSION = '1.3.0';
     const DB_NAME = 'posm_oblik_db';
     const DB_VERSION = 2;
 
@@ -1551,6 +1555,103 @@
       state.logs.unshift(rec);
     }
 
+    let stepBusy = false;
+
+    async function syncBatchesForInventoryDelta(storeId, materialId, delta, opDate, note = '') {
+      const hasBatches = state.batches.some((b) => b.materialId === materialId);
+      if (!hasBatches || delta === 0) {
+        return { hasBatches, synced: 0, returned: 0, unbatched: hasBatches ? Math.abs(delta) : 0 };
+      }
+      const now = new Date().toISOString();
+      const store = getStoreById(storeId);
+      const sortNewestFirst = (a, b) =>
+        String(b.receivedDate || '').localeCompare(String(a.receivedDate || '')) ||
+        String(b.createdAt || '').localeCompare(String(a.createdAt || ''));
+
+      if (delta > 0) {
+        let need = delta;
+        let synced = 0;
+        const activeBatches = state.batches
+          .filter((b) => b.materialId === materialId && getBatchRemaining(b) > 0)
+          .sort(sortNewestFirst);
+        for (const b of activeBatches) {
+          const rem = getBatchRemaining(b);
+          if (rem <= 0) continue;
+          const take = Math.min(need, rem);
+          const allocs = Array.isArray(b.allocations) ? b.allocations : [];
+          // Update latest synced allocation for this store in the batch (preferring same date) to keep list compact
+          const storeAllocs = allocs
+            .filter((a) => a.storeId === storeId && a.syncedToInventory !== false)
+            .sort((a, b2) =>
+              (a.deliveredAt === opDate ? -1 : 0) - (b2.deliveredAt === opDate ? -1 : 0) ||
+              String(b2.deliveredAt || '').localeCompare(String(a.deliveredAt || '')) ||
+              String(b2.createdAt || '').localeCompare(String(a.createdAt || ''))
+            );
+          if (storeAllocs.length > 0) {
+            const target = storeAllocs[0];
+            target.qty = (Number(target.qty) || 0) + take;
+            if (!target.deliveredAt || opDate >= target.deliveredAt) target.deliveredAt = opDate;
+            if (store && store.name) target.storeName = store.name;
+          } else {
+            allocs.push({
+              id: uid('al'),
+              storeId,
+              storeName: store ? store.name : '',
+              qty: take,
+              deliveredAt: opDate,
+              note: note || 'Авто з огляду',
+              syncedToInventory: true,
+              createdAt: now
+            });
+          }
+          b.allocations = allocs;
+          b.updatedAt = now;
+          await idbPut('batches', b);
+          synced += take;
+          need -= take;
+          if (need <= 0) break;
+        }
+        return { hasBatches: true, synced, returned: 0, unbatched: need };
+      }
+
+      // delta < 0: return quantity back to batches (newest-first, only allocations synced from inventory)
+      let giveBack = Math.abs(delta);
+      let returned = 0;
+      const batchesWithStore = state.batches
+        .filter((b) => b.materialId === materialId && (b.allocations || []).some((a) => a.storeId === storeId && a.syncedToInventory !== false))
+        .sort(sortNewestFirst);
+      for (const b of batchesWithStore) {
+        let changed = false;
+        const allocsSorted = (b.allocations || [])
+          .filter((a) => a.storeId === storeId && a.syncedToInventory !== false)
+          .sort((a, b2) =>
+            String(b2.deliveredAt || '').localeCompare(String(a.deliveredAt || '')) ||
+            String(b2.createdAt || '').localeCompare(String(a.createdAt || ''))
+          );
+        const dropIds = new Set();
+        for (const al of allocsSorted) {
+          if (giveBack <= 0) break;
+          const alQty = Number(al.qty) || 0;
+          if (alQty <= 0) { dropIds.add(al.id); changed = true; continue; }
+          const ret = Math.min(giveBack, alQty);
+          al.qty = alQty - ret;
+          giveBack -= ret;
+          returned += ret;
+          changed = true;
+          if (al.qty <= 0) dropIds.add(al.id);
+        }
+        if (changed) {
+          if (dropIds.size > 0) {
+            b.allocations = (b.allocations || []).filter((a) => !dropIds.has(a.id));
+          }
+          b.updatedAt = now;
+          await idbPut('batches', b);
+        }
+        if (giveBack <= 0) break;
+      }
+      return { hasBatches: true, synced: 0, returned, unbatched: giveBack };
+    }
+
     async function setInventoryQty(storeId, materialId, newQty, opts = {}) {
       const qty = Math.max(0, Math.round(Number(newQty) || 0));
       const key = `${storeId}::${materialId}`;
@@ -1559,7 +1660,9 @@
       const delta = qty - oldQty;
       const opDate = opts.date || todayISO();
       const dateChanged = !!(opts.explicitShippedAt && existingRec && existingRec.shippedAt !== opts.explicitShippedAt);
-      if (delta === 0 && !opts.forceLog && !dateChanged) return;
+      if (delta === 0 && !opts.forceLog && !dateChanged) {
+        return { delta: 0, hasBatches: false, synced: 0, returned: 0, unbatched: 0 };
+      }
       const now = new Date().toISOString();
       if (qty === 0) {
         await idbDelete('inventory', key);
@@ -1580,6 +1683,10 @@
         await idbPut('inventory', rec);
         state.inventory.set(key, rec);
       }
+      let batchRes = { hasBatches: false, synced: 0, returned: 0, unbatched: 0 };
+      if (!opts.skipBatchSync && delta !== 0) {
+        batchRes = await syncBatchesForInventoryDelta(storeId, materialId, delta, opDate, opts.batchNote || opts.note || '');
+      }
       if (!opts.skipLog && (delta !== 0 || opts.forceLog)) {
         await addLog({
           type: opts.logType || 'inventory',
@@ -1589,6 +1696,7 @@
           date: opDate
         });
       }
+      return { delta, ...batchRes };
     }
 
     async function seedDemoData(clearFirst = false) {
@@ -1867,6 +1975,7 @@
           : `<div class="cards-grid">${mats.map((m) => {
               const total = eligibleStores.reduce((acc, st) => acc + getInvQty(st.id, m.id), 0);
               const rem = getMaterialRemainingInBatches(m.id);
+              const hasBatches = state.batches.some((b) => b.materialId === m.id);
               const storeRows = eligibleStores
                 .map((s) => ({ store: s, qty: getInvQty(s.id, m.id), shipDate: getShipmentDate(s.id, m.id) }))
                 .filter((r) => r.qty > 0 || (q && r.store.name.toLowerCase().includes(q)) || selectedMatIds.has(m.id) || srfActive);
@@ -1879,7 +1988,7 @@
                       <div class="card-meta">
                         ${m.category ? `<span class="badge badge-neutral">${esc(m.category)}</span>` : ''}
                         ${m.sku ? `<span>${esc(m.sku)}</span>` : ''}
-                        ${rem > 0 ? `<span class="badge badge-warning">Склад: ${fmtNum(rem)} ${esc(m.unit || 'шт.')}</span>` : ''}
+                        ${rem > 0 ? `<span class="badge badge-warning">Склад: ${fmtNum(rem)} ${esc(m.unit || 'шт.')}</span>` : (hasBatches ? `<span class="badge badge-success">Склад: 0 ${esc(m.unit || 'шт.')}</span>` : '')}
                       </div>
                     </div>
                     <div class="qty-pill-lg"><div class="num">${fmtNum(total)}</div><div class="lbl">${esc(m.unit || 'шт.')} ${srfActive ? 'за площ.' : 'у точках'}</div></div>
@@ -1887,18 +1996,20 @@
                   <div class="sublist">
                     ${storeRows.length ? storeRows.map(({ store, qty, shipDate }) => {
                       const matchedSrfQty = srfActive ? getSurfacesQty(getMatchingSurfaces(store, srfFlt)) : 0;
-                      const metaParts = [];
-                      if (store.code) metaParts.push(esc(store.code));
-                      if (qty > 0 && shipDate) metaParts.push(`Відвантаж.: <strong>${fmtDate(shipDate)}</strong>`);
-                      else if (qty === 0) metaParts.push('Не відвантаж.');
-                      if (srfActive && matchedSrfQty > 0) metaParts.push(`Площ.: ${fmtNum(matchedSrfQty)}`);
+                      const dateParts = [];
+                      if (qty > 0 && shipDate) dateParts.push(`Відвантаж.: <strong>${fmtDate(shipDate)}</strong>`);
+                      else if (qty === 0) dateParts.push('Не відвантажено');
+                      if (srfActive && matchedSrfQty > 0) dateParts.push(`Площ.: ${fmtNum(matchedSrfQty)}`);
                       return `
                       <div class="subrow">
                         <div class="subrow-info" data-open-store="${esc(store.id)}" style="cursor:pointer;">
                           ${renderThumb(store.photos, 'store', 'sm')}
-                          <div style="min-width:0;">
+                          <div style="min-width:0; flex:1;">
                             <div class="subrow-name">${esc(store.name)}</div>
-                            <div class="subrow-sub">${metaParts.join(' · ')}</div>
+                            <div class="subrow-sub subrow-sub-wrap">
+                              ${store.code ? `<span class="subrow-sub-code">${esc(store.code)}</span>` : ''}
+                              ${dateParts.length ? `<span class="subrow-sub-date">${dateParts.join(' · ')}</span>` : ''}
+                            </div>
                           </div>
                         </div>
                         <div class="stepper">
@@ -1946,17 +2057,19 @@
                   </div>
                   <div class="sublist">
                     ${matsToShow.length ? matsToShow.map(({ mat, qty, shipDate }) => {
-                      const subMeta = [];
-                      if (mat.category) subMeta.push(esc(mat.category));
-                      if (qty > 0 && shipDate) subMeta.push(`Відвантаж.: <strong>${fmtDate(shipDate)}</strong>`);
-                      else if (qty === 0) subMeta.push('Не відвантаж.');
+                      const dateTxt = (qty > 0 && shipDate)
+                        ? `Відвантаж.: <strong>${fmtDate(shipDate)}</strong>`
+                        : (qty === 0 ? 'Не відвантажено' : '');
                       return `
                       <div class="subrow">
                         <div class="subrow-info" data-open-mat="${esc(mat.id)}" style="cursor:pointer;">
                           ${renderThumb(mat.photos, 'box', 'sm')}
-                          <div style="min-width:0;">
+                          <div style="min-width:0; flex:1;">
                             <div class="subrow-name">${esc(mat.name)}</div>
-                            <div class="subrow-sub">${subMeta.join(' · ')}</div>
+                            <div class="subrow-sub subrow-sub-wrap">
+                              ${mat.category ? `<span class="subrow-sub-code">${esc(mat.category)}</span>` : ''}
+                              ${dateTxt ? `<span class="subrow-sub-date">${dateTxt}</span>` : ''}
+                            </div>
                           </div>
                         </div>
                         <div class="stepper">
@@ -2080,16 +2193,36 @@
       root.querySelectorAll('[data-step]').forEach((btn) => {
         btn.addEventListener('click', async (e) => {
           e.stopPropagation();
-          const delta = Number(btn.dataset.step);
-          const st = btn.dataset.store;
-          const mt = btn.dataset.mat;
-          const next = Math.max(0, getInvQty(st, mt) + delta);
-          await setInventoryQty(st, mt, next, { note: delta > 0 ? 'Швидке +1' : 'Швидке −1' });
-          renderMain();
-          const hook = document.getElementById('detail-rerender-hook');
-          if (hook) {
-            if (hook.dataset.type === 'store') openStoreDetail(hook.dataset.id);
-            if (hook.dataset.type === 'material') openMaterialDetail(hook.dataset.id);
+          if (stepBusy) return;
+          stepBusy = true;
+          try {
+            const delta = Number(btn.dataset.step);
+            const st = btn.dataset.store;
+            const mt = btn.dataset.mat;
+            const cur = getInvQty(st, mt);
+            const next = Math.max(0, cur + delta);
+            if (next === cur) return;
+            const res = await setInventoryQty(st, mt, next, {
+              note: delta > 0 ? 'Швидке +1' : 'Швидке −1',
+              batchNote: 'Авто з огляду'
+            });
+            renderMain();
+            const hook = document.getElementById('detail-rerender-hook');
+            if (hook) {
+              if (hook.dataset.type === 'store') openStoreDetail(hook.dataset.id);
+              if (hook.dataset.type === 'material') openMaterialDetail(hook.dataset.id);
+            }
+            if (res.hasBatches && delta > 0 && res.unbatched > 0) {
+              toast(
+                res.synced > 0
+                  ? `Склад вичерпано: списано ${fmtNum(res.synced)}, понад партію +${fmtNum(res.unbatched)}`
+                  : 'На складі (у партіях) залишок 0 — змінено лише баланс точки',
+                'warning',
+                3000
+              );
+            }
+          } finally {
+            stepBusy = false;
           }
         });
       });
@@ -2107,18 +2240,26 @@
       const mat = getMaterialById(materialId);
       if (!store || !mat) return;
       const cur = getInvQty(storeId, materialId);
+      const rem = getMaterialRemainingInBatches(materialId);
+      const hasBatches = state.batches.some((b) => b.materialId === materialId);
+      const unit = mat.unit || 'шт.';
       openModal({
         title: 'Коригування залишку',
         bodyHtml: `
           <div class="text-sm text-muted mb-2"><strong>${esc(store.name)}</strong> · ${esc(mat.name)}</div>
           <div class="form-group">
-            <label class="form-label">Нова кількість (${esc(mat.unit || 'шт.')})</label>
+            <label class="form-label">Нова кількість (${esc(unit)})</label>
             <input type="number" inputmode="numeric" min="0" class="input" id="qq-val" value="${cur}">
           </div>
           <div class="form-row">
             <div class="form-group"><label class="form-label">Дата відвантаження</label><input type="date" class="input" id="qq-date" value="${esc(getShipmentDate(storeId, materialId) || todayISO())}"></div>
-            <div class="form-group"><label class="form-label">Поточний залишок</label><div class="input" style="color:var(--text-subtle);">${fmtNum(cur)} ${esc(mat.unit || 'шт.')}</div></div>
+            <div class="form-group"><label class="form-label">Поточний залишок</label><div class="input" style="color:var(--text-subtle);">${fmtNum(cur)} ${esc(unit)}</div></div>
           </div>
+          ${hasBatches ? `
+            <label class="check-row mb-2">
+              <input type="checkbox" id="qq-sync-batch" checked>
+              <span>Перерахувати залишок у партіях (Склад: ${fmtNum(rem)} ${esc(unit)})</span>
+            </label>` : ''}
           <div class="form-group"><label class="form-label">Коментар (необовʼязково)</label><input type="text" class="input" id="qq-note" placeholder="Напр. Інвентаризація, списання пошкоджених..."></div>
         `,
         footHtml: `<button class="btn btn-secondary" id="qq-cancel">Скасувати</button><button class="btn btn-primary" id="qq-save">Зберегти</button>`,
@@ -2130,10 +2271,23 @@
             const val = Math.max(0, Math.round(Number(inp.value) || 0));
             const date = document.getElementById('qq-date').value || todayISO();
             const note = document.getElementById('qq-note').value.trim();
-            await setInventoryQty(storeId, materialId, val, { date, explicitShippedAt: val > 0 ? date : '', note: note || 'Ручне коригування' });
+            const syncBatch = hasBatches ? !!document.getElementById('qq-sync-batch')?.checked : false;
+            const res = await setInventoryQty(storeId, materialId, val, {
+              date,
+              explicitShippedAt: val > 0 ? date : '',
+              note: note || 'Ручне коригування',
+              batchNote: note || 'Авто з огляду',
+              skipBatchSync: !syncBatch
+            });
             closeModal();
             renderMain();
-            toast('Залишок оновлено', 'success');
+            if (syncBatch && res.synced > 0) {
+              toast(res.unbatched > 0 ? `Оновлено · з партій: −${fmtNum(res.synced)}, поза партією: +${fmtNum(res.unbatched)}` : `Оновлено · склад: −${fmtNum(res.synced)} ${unit}`, res.unbatched > 0 ? 'warning' : 'success', 3200);
+            } else if (syncBatch && res.returned > 0) {
+              toast(`Оновлено · повернуто на склад: +${fmtNum(res.returned)} ${unit}`, 'success', 3000);
+            } else {
+              toast('Залишок оновлено', 'success');
+            }
           });
         }
       });
@@ -2155,9 +2309,25 @@
             <div class="form-group"><label class="form-label">Дата</label><input type="date" class="input" id="as-date" value="${todayISO()}"></div>
             <div class="form-group"><label class="form-label">Коментар</label><input type="text" class="input" id="as-note" placeholder="Завезення, переоблік..."></div>
           </div>
+          <div id="as-batch-wrap"></div>
         `,
         footHtml: `<button class="btn btn-secondary" id="as-cancel">Скасувати</button><button class="btn btn-primary" id="as-save">Зберегти</button>`,
         onOpen: () => {
+          const drawAsBatch = () => {
+            const wrap = document.getElementById('as-batch-wrap');
+            if (!wrap) return;
+            const mt = document.getElementById('as-mat').value;
+            const mat = getMaterialById(mt);
+            const hasBatches = state.batches.some((b) => b.materialId === mt);
+            const rem = getMaterialRemainingInBatches(mt);
+            wrap.innerHTML = hasBatches ? `
+              <label class="check-row">
+                <input type="checkbox" id="as-sync-batch" checked>
+                <span>Перерахувати залишок у партіях (Склад: ${fmtNum(rem)} ${esc(mat?.unit || 'шт.')})</span>
+              </label>` : '';
+          };
+          drawAsBatch();
+          document.getElementById('as-mat').addEventListener('change', drawAsBatch);
           document.getElementById('as-cancel').addEventListener('click', closeModal);
           document.getElementById('as-save').addEventListener('click', async () => {
             const st = document.getElementById('as-store').value;
@@ -2167,11 +2337,27 @@
             const date = document.getElementById('as-date').value || todayISO();
             const note = document.getElementById('as-note').value.trim();
             if (!st || !mt) return;
+            const hasBatches = state.batches.some((b) => b.materialId === mt);
+            const syncBatch = hasBatches ? !!document.getElementById('as-sync-batch')?.checked : false;
             const target = mode === 'add' ? getInvQty(st, mt) + q : q;
-            await setInventoryQty(st, mt, target, { date, explicitShippedAt: target > 0 ? date : '', note: note || (mode === 'add' ? `Додано +${q}` : 'Оновлення балансу') });
+            const mat = getMaterialById(mt);
+            const unit = mat?.unit || 'шт.';
+            const res = await setInventoryQty(st, mt, target, {
+              date,
+              explicitShippedAt: target > 0 ? date : '',
+              note: note || (mode === 'add' ? `Додано +${q}` : 'Оновлення балансу'),
+              batchNote: note || 'Авто з огляду',
+              skipBatchSync: !syncBatch
+            });
             closeModal();
             renderMain();
-            toast('Баланс оновлено', 'success');
+            if (syncBatch && res.synced > 0) {
+              toast(res.unbatched > 0 ? `Оновлено · з партій: −${fmtNum(res.synced)}, поза партією: +${fmtNum(res.unbatched)}` : `Оновлено · склад: −${fmtNum(res.synced)} ${unit}`, res.unbatched > 0 ? 'warning' : 'success', 3200);
+            } else if (syncBatch && res.returned > 0) {
+              toast(`Оновлено · повернуто на склад: +${fmtNum(res.returned)} ${unit}`, 'success', 3000);
+            } else {
+              toast('Баланс оновлено', 'success');
+            }
           });
         }
       });
@@ -3233,7 +3419,13 @@
             ${m.category ? `<span class="badge badge-neutral">${esc(m.category)}</span>` : ''}
             ${m.sku ? `<span class="badge badge-primary">${esc(m.sku)}</span>` : ''}
             <span class="badge badge-success">В точках: ${fmtNum(getMaterialTotalInStores(m.id))} ${esc(m.unit || 'шт.')}</span>
-            ${getMaterialRemainingInBatches(m.id) > 0 ? `<span class="badge badge-warning">Склад: ${fmtNum(getMaterialRemainingInBatches(m.id))} ${esc(m.unit || 'шт.')}</span>` : ''}
+            ${(() => {
+              const rem = getMaterialRemainingInBatches(m.id);
+              const hasB = relatedBatches.length > 0;
+              if (rem > 0) return `<span class="badge badge-warning">Склад: ${fmtNum(rem)} ${esc(m.unit || 'шт.')}</span>`;
+              if (hasB) return `<span class="badge badge-success">Склад: 0 ${esc(m.unit || 'шт.')}</span>`;
+              return '';
+            })()}
           </div>
           ${m.description ? `<div class="text-sm mt-2" style="background:var(--surface-2); padding:8px 10px; border-radius:10px;">${esc(m.description)}</div>` : ''}
           <div class="divider"></div>
@@ -3500,6 +3692,7 @@
                       logType: 'batch_reset',
                       batchId: rec.id,
                       date: rec.receivedDate,
+                      skipBatchSync: true,
                       note: `Обнулення (нова партія${rec.title ? ': ' + rec.title : ''})`
                     });
                     resetCount++;
@@ -3596,7 +3789,7 @@
                 await idbPut('batches', b);
                 if (deduct && getStoreById(al.storeId)) {
                   const next = Math.max(0, getInvQty(al.storeId, b.materialId) - (Number(al.qty) || 0));
-                  await setInventoryQty(al.storeId, b.materialId, next, { logType: 'undo_delivery', batchId: b.id, preserveShippedAt: true, note: `Скасування доставки: ${b.title || 'Партія'}` });
+                  await setInventoryQty(al.storeId, b.materialId, next, { logType: 'undo_delivery', batchId: b.id, preserveShippedAt: true, skipBatchSync: true, note: `Скасування доставки: ${b.title || 'Партія'}` });
                 }
                 await loadAllFromDB();
                 renderMain();
@@ -3658,6 +3851,7 @@
             if (sync && st) {
               await setInventoryQty(storeId, b.materialId, getInvQty(storeId, b.materialId) + qty, {
                 logType: 'delivery', batchId: b.id, date,
+                skipBatchSync: true,
                 note: note ? `Партія: ${b.title || ''} — ${note}`.trim() : `Партія: ${b.title || 'Поставка'}`
               });
             } else {
