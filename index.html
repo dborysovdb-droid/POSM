@@ -771,6 +771,19 @@
     .ios-steps { background: var(--surface-2); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; font-size: 13px; line-height: 1.5; margin-top: 8px; }
     .ios-steps ol { margin: 6px 0 0; padding-left: 18px; }
     .spinner { width: 16px; height: 16px; border: 2px solid rgba(255,255,255,0.35); border-top-color: #fff; border-radius: 50%; animation: spin 0.7s linear infinite; display: inline-block; }
+    .cat-add-row { display: flex; gap: 8px; align-items: center; margin-bottom: 12px; }
+    .cat-add-row .input { flex: 1; min-width: 0; }
+    .cat-list { display: flex; flex-direction: column; gap: 7px; }
+    .cat-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border-radius: 11px; background: var(--surface-2); border: 1px solid var(--border); }
+    .cat-row-info { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1; }
+    .cat-row-name { font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .cat-row-actions { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
+    .cat-row-actions .icon-btn { width: 32px; height: 32px; border-radius: 9px; background: var(--surface); }
+    .cat-edit-row { display: flex; align-items: center; gap: 6px; width: 100%; }
+    .cat-edit-row .input { flex: 1; min-width: 0; padding: 7px 10px; font-size: 14px; background: var(--surface); }
+    .cat-chip-manage { border-style: dashed !important; border-color: var(--border-strong) !important; color: var(--primary-text) !important; background: var(--primary-soft) !important; }
+    .form-label-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 5px; }
+    .form-label-row .form-label { margin-bottom: 0; }
     @keyframes spin { to { transform: rotate(360deg); } }
   </style>
   <style id="pdf-page-style">@page { size: A4 portrait; margin: 10mm; }</style>
@@ -854,11 +867,11 @@
   (() => {
     'use strict';
 
-    const APP_VERSION = '1.0.0';
+    const APP_VERSION = '1.1.0';
     const DB_NAME = 'posm_oblik_db';
     const DB_VERSION = 2;
 
-    const CATEGORIES = [
+    const DEFAULT_CATEGORIES = [
       'Банери / Постери',
       'Воблери / Шелфтокери',
       'Стійки / Дисплеї',
@@ -890,7 +903,8 @@
       table: '<svg class="ico ico-sm" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M3 15h18"/><path d="M9 3v18"/></svg>',
       refresh: '<svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>',
       smartphone: '<svg class="ico ico-sm" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></svg>',
-      undo: '<svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>'
+      undo: '<svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>',
+      tag: '<svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M12 2H2v10l9.29 9.29a1 1 0 0 0 1.42 0l8.58-8.58a1 1 0 0 0 0-1.42L12 2Z"/><path d="M7 7h.01"/></svg>'
     };
 
     const state = {
@@ -905,6 +919,7 @@
       batchesFilter: 'all',
       stores: [],
       materials: [],
+      categories: [...DEFAULT_CATEGORIES],
       inventory: new Map(),
       batches: [],
       logs: [],
@@ -1002,10 +1017,27 @@
     function getStoreById(id) { return state.stores.find((s) => s.id === id); }
     function getMaterialById(id) { return state.materials.find((m) => m.id === id); }
     function getBatchById(id) { return state.batches.find((b) => b.id === id); }
+    function normalizeCategories(list) {
+      const seen = new Set();
+      const out = [];
+      (Array.isArray(list) ? list : []).forEach((raw) => {
+        const clean = String(raw ?? '').trim();
+        if (!clean) return;
+        const key = clean.toLowerCase();
+        if (seen.has(key)) return;
+        seen.add(key);
+        out.push(clean);
+      });
+      return out;
+    }
     function allCategories() {
-      const set = new Set(CATEGORIES);
-      state.materials.forEach((m) => { if (m.category) set.add(m.category); });
-      return Array.from(set);
+      return normalizeCategories([
+        ...(Array.isArray(state.categories) ? state.categories : []),
+        ...state.materials.map((m) => m.category).filter(Boolean)
+      ]);
+    }
+    function countMaterialsInCategory(catName) {
+      return state.materials.filter((m) => (m.category || '') === catName).length;
     }
 
     // IndexedDB
@@ -1069,6 +1101,14 @@
       state.batches = batches.sort((a, b) => String(b.receivedDate || '').localeCompare(String(a.receivedDate || '')) || String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
       state.logs = logs.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')) || String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
       settingsArr.forEach((s) => { state.settings[s.key] = s.value; });
+      if (Array.isArray(state.settings.categories)) {
+        state.categories = normalizeCategories(state.settings.categories);
+      } else {
+        state.categories = normalizeCategories([
+          ...DEFAULT_CATEGORIES,
+          ...state.materials.map((m) => m.category).filter(Boolean)
+        ]);
+      }
     }
     async function setSetting(key, value) {
       state.settings[key] = value;
@@ -1242,9 +1282,14 @@
       ];
       for (const lg of logSeeds) await idbPut('logs', lg);
 
+      await setSetting('categories', normalizeCategories([
+        ...(Array.isArray(state.settings.categories) ? state.settings.categories : DEFAULT_CATEGORIES),
+        'Банери / Постери', 'Воблери / Шелфтокери', 'Флаєри / Листівки', 'Стійки / Дисплеї'
+      ]));
       await setSetting('demoSeeded', true);
       await setSetting('demoActive', true);
       await setSetting('demoDismissed', false);
+      state.materialsCatFilter = 'ALL';
       state.pdfOpts.storeIds = null;
       state.pdfOpts.materialIds = null;
       state.pdfOpts.categories = null;
@@ -1259,6 +1304,7 @@
       await setSetting('demoDismissed', true);
       await setSetting('demoSeeded', true);
       state.overviewMatFilter = [];
+      state.materialsCatFilter = 'ALL';
       state.pdfOpts.storeIds = null;
       state.pdfOpts.materialIds = null;
       state.pdfOpts.categories = null;
@@ -1935,24 +1981,40 @@
     // TAB 3: MATERIALS
     function renderMaterials(container) {
       const q = state.materialsSearch.trim().toLowerCase();
-      const usedCats = ['ALL', ...new Set(state.materials.map((m) => m.category).filter(Boolean))];
+      const catList = allCategories();
+      const hasUncat = state.materials.some((m) => !m.category);
+      if (state.materialsCatFilter !== 'ALL' && state.materialsCatFilter !== '__NONE__' && !catList.includes(state.materialsCatFilter)) {
+        state.materialsCatFilter = 'ALL';
+      }
+      if (state.materialsCatFilter === '__NONE__' && !hasUncat) {
+        state.materialsCatFilter = 'ALL';
+      }
       const list = state.materials.filter((m) => {
-        if (state.materialsCatFilter !== 'ALL' && m.category !== state.materialsCatFilter) return false;
+        if (state.materialsCatFilter === '__NONE__' && m.category) return false;
+        if (state.materialsCatFilter !== 'ALL' && state.materialsCatFilter !== '__NONE__' && m.category !== state.materialsCatFilter) return false;
         if (q && !(m.name + ' ' + (m.category || '') + ' ' + (m.sku || '') + ' ' + (m.description || '')).toLowerCase().includes(q)) return false;
         return true;
       });
       container.innerHTML = `
         <div class="section-top">
-          <div><h1 class="section-title">Матеріали (POSM)</h1><div class="section-sub">Усього видів: ${fmtNum(state.materials.length)}</div></div>
-          <button class="btn btn-primary btn-sm" id="mt-add-btn">${ICONS.plus} Матеріал</button>
+          <div style="min-width:0;"><h1 class="section-title">Матеріали (POSM)</h1><div class="section-sub">Усього видів: ${fmtNum(state.materials.length)} · категорій: ${fmtNum(catList.length)}</div></div>
+          <div class="flex-gap" style="flex-wrap:nowrap; flex-shrink:0;">
+            <button class="btn btn-secondary btn-sm" id="mt-cats-btn" title="Керувати категоріями POSM" aria-label="Категорії" style="padding:0 10px;">${ICONS.tag}</button>
+            <button class="btn btn-primary btn-sm" id="mt-add-btn">${ICONS.plus} Матеріал</button>
+          </div>
         </div>
         ${state.materials.length ? `
           <div class="search-wrap">
             ${ICONS.search}
             <input type="search" class="search-input" id="mt-search" placeholder="Пошук за назвою, артикулом, категорією..." value="${esc(state.materialsSearch)}">
             ${state.materialsSearch ? `<button class="search-clear" id="mt-search-clear">${ICONS.x}</button>` : ''}
-          </div>
-          <div class="chips-row">${usedCats.map((c) => `<button class="chip ${state.materialsCatFilter === c ? 'active' : ''}" data-mt-cat="${esc(c)}">${c === 'ALL' ? 'Усі категорії' : esc(c)}</button>`).join('')}</div>` : ''}
+          </div>` : ''}
+        <div class="chips-row">
+          <button class="chip ${state.materialsCatFilter === 'ALL' ? 'active' : ''}" data-mt-cat="ALL">Усі <span class="chip-count">${fmtNum(state.materials.length)}</span></button>
+          ${catList.map((c) => `<button class="chip ${state.materialsCatFilter === c ? 'active' : ''}" data-mt-cat="${esc(c)}">${esc(c)} <span class="chip-count">${fmtNum(countMaterialsInCategory(c))}</span></button>`).join('')}
+          ${hasUncat ? `<button class="chip ${state.materialsCatFilter === '__NONE__' ? 'active' : ''}" data-mt-cat="__NONE__">Без категорії <span class="chip-count">${fmtNum(countMaterialsInCategory(''))}</span></button>` : ''}
+          <button class="chip cat-chip-manage" id="mt-cats-chip">${ICONS.edit} Категорії</button>
+        </div>
         ${list.length ? `
           <div class="cards-grid cols-2">
             ${list.map((m) => {
@@ -1965,7 +2027,7 @@
                     ${renderThumb(m.photos, 'box', 'lg')}
                     <div class="card-body">
                       <h3 class="card-title">${esc(m.name)}</h3>
-                      <div class="card-meta">${m.category ? `<span class="badge badge-neutral">${esc(m.category)}</span>` : ''}${m.sku ? `<span>${esc(m.sku)}</span>` : ''}</div>
+                      <div class="card-meta">${m.category ? `<span class="badge badge-neutral">${esc(m.category)}</span>` : '<span class="badge badge-neutral">Без категорії</span>'}${m.sku ? `<span>${esc(m.sku)}</span>` : ''}</div>
                       <div class="card-meta mt-2">${rem > 0 ? `<span class="badge badge-warning">У партіях: ${fmtNum(rem)}</span>` : ''}${lowStores > 0 ? `<span class="badge badge-danger">Мало у ${lowStores} точ.</span>` : ''}</div>
                     </div>
                     <div class="qty-pill-lg"><div class="num">${fmtNum(inStores)}</div><div class="lbl">${esc(m.unit || 'шт.')}</div></div>
@@ -1981,6 +2043,8 @@
           </div>`}
       `;
       document.getElementById('mt-add-btn').addEventListener('click', () => openMaterialForm());
+      document.getElementById('mt-cats-btn').addEventListener('click', () => openCategoriesModal());
+      document.getElementById('mt-cats-chip').addEventListener('click', () => openCategoriesModal());
       const ea = document.getElementById('mt-empty-add');
       if (ea) ea.addEventListener('click', () => openMaterialForm());
       const srch = document.getElementById('mt-search');
@@ -1997,11 +2061,279 @@
       container.querySelectorAll('[data-open-mat]').forEach((el) => el.addEventListener('click', () => openMaterialDetail(el.dataset.openMat)));
     }
 
-    function openMaterialForm(existing = null, onSaved = null) {
-      let draftPhotos = existing ? [...(existing.photos || [])] : [];
+    // Custom POSM Categories CRUD
+    async function saveCategoriesList(list) {
+      const clean = normalizeCategories(list);
+      state.categories = clean;
+      await setSetting('categories', clean);
+      return clean;
+    }
+
+    async function addCategory(rawName) {
+      const name = String(rawName ?? '').trim();
+      if (!name) { toast('Введіть назву категорії', 'warning'); return null; }
+      const dup = state.categories.find((c) => c.toLowerCase() === name.toLowerCase());
+      if (dup) { toast(`Категорія «${dup}» вже існує`, 'warning'); return null; }
+      await saveCategoriesList([...state.categories, name]);
+      renderMain();
+      toast(`Категорію «${name}» додано`, 'success');
+      return name;
+    }
+
+    async function renameCategory(oldName, rawNewName) {
+      const newName = String(rawNewName ?? '').trim();
+      if (!newName) { toast('Назва категорії не може бути порожньою', 'warning'); return { ok: false }; }
+      if (newName === oldName) return { ok: true, changed: false, name: oldName };
+      const dup = state.categories.find((c) => c !== oldName && c.toLowerCase() === newName.toLowerCase());
+      if (dup) { toast(`Категорія «${dup}» вже існує`, 'warning'); return { ok: false }; }
+
+      const updatedCats = state.categories.map((c) => (c === oldName ? newName : c));
+      if (!updatedCats.includes(newName)) updatedCats.push(newName);
+      await saveCategoriesList(updatedCats);
+
+      const now = new Date().toISOString();
+      let affected = 0;
+      for (const m of state.materials) {
+        if (m.category === oldName) {
+          m.category = newName;
+          m.updatedAt = now;
+          await idbPut('materials', m);
+          affected++;
+        }
+      }
+      if (state.materialsCatFilter === oldName) state.materialsCatFilter = newName;
+      if (Array.isArray(state.pdfOpts.categories)) {
+        state.pdfOpts.categories = normalizeCategories(state.pdfOpts.categories.map((c) => (c === oldName ? newName : c)));
+        if (!state.pdfOpts.categories.length) state.pdfOpts.categories = null;
+      }
+      await loadAllFromDB();
+      renderMain();
+      toast(affected > 0 ? `Перейменовано (оновлено POSM: ${affected})` : 'Категорію перейменовано', 'success');
+      return { ok: true, changed: true, name: newName, affected };
+    }
+
+    async function deleteCategory(catName, reassignTo = '') {
+      const updatedCats = state.categories.filter((c) => c !== catName);
+      await saveCategoriesList(updatedCats);
+
+      const now = new Date().toISOString();
+      let affected = 0;
+      for (const m of state.materials) {
+        if (m.category === catName) {
+          m.category = reassignTo;
+          m.updatedAt = now;
+          await idbPut('materials', m);
+          affected++;
+        }
+      }
+      if (state.materialsCatFilter === catName) state.materialsCatFilter = 'ALL';
+      if (Array.isArray(state.pdfOpts.categories)) {
+        state.pdfOpts.categories = state.pdfOpts.categories.filter((c) => c !== catName);
+        if (!state.pdfOpts.categories.length) state.pdfOpts.categories = null;
+      }
+      await loadAllFromDB();
+      renderMain();
+      toast(
+        affected > 0
+          ? (reassignTo ? `Видалено (перенесено POSM: ${affected} → ${reassignTo})` : `Видалено (POSM без категорії: ${affected})`)
+          : 'Категорію видалено',
+        'success'
+      );
+    }
+
+    function openCategoriesModal(onDone = null, hooks = null) {
+      let editingCat = null;
+      const safeHooks = hooks || {};
+
+      function renderCatModal() {
+        const cats = allCategories();
+        const missingDefaults = DEFAULT_CATEGORIES.filter((dc) => !cats.some((c) => c.toLowerCase() === dc.toLowerCase()));
+
+        openModal({
+          title: 'Категорії POSM',
+          bodyHtml: `
+            <div class="text-sm text-muted mb-2">Додавайте власні категорії, перейменовуйте або видаляйте існуючі. При перейменуванні всі повʼязані матеріали оновлюються автоматично.</div>
+            <div class="cat-add-row">
+              <input class="input" id="cat-new-input" maxlength="60" placeholder="Напр. Зовнішня реклама, Сезонне...">
+              <button class="btn btn-primary" id="cat-add-btn" style="flex-shrink:0;">${ICONS.plus} Додати</button>
+            </div>
+            <div class="flex-between mb-2">
+              <span class="fw-bold text-sm">Список категорій (${fmtNum(cats.length)})</span>
+              ${missingDefaults.length ? `<button class="mini-link" id="cat-restore-defaults">Додати стандартні (${missingDefaults.length})</button>` : ''}
+            </div>
+            ${cats.length ? `
+              <div class="cat-list">
+                ${cats.map((c) => {
+                  const cnt = countMaterialsInCategory(c);
+                  if (editingCat === c) {
+                    return `
+                      <div class="cat-row">
+                        <div class="cat-edit-row">
+                          <input class="input" id="cat-edit-input" maxlength="60" value="${esc(c)}" placeholder="Нова назва...">
+                          <button class="icon-btn accent" id="cat-edit-save" title="Зберегти" aria-label="Зберегти" style="width:36px; height:36px; flex-shrink:0;">${ICONS.check}</button>
+                          <button class="icon-btn" id="cat-edit-cancel" title="Скасувати" aria-label="Скасувати" style="width:36px; height:36px; flex-shrink:0;">${ICONS.x}</button>
+                        </div>
+                      </div>`;
+                  }
+                  return `
+                    <div class="cat-row">
+                      <div class="cat-row-info">
+                        <span class="cat-row-name">${esc(c)}</span>
+                        <span class="badge ${cnt > 0 ? 'badge-primary' : 'badge-neutral'}">${fmtNum(cnt)} вид.</span>
+                      </div>
+                      <div class="cat-row-actions">
+                        <button class="icon-btn" data-cat-edit="${esc(c)}" title="Перейменувати" aria-label="Перейменувати">${ICONS.edit}</button>
+                        <button class="icon-btn" data-cat-del="${esc(c)}" title="Видалити" aria-label="Видалити" style="color:var(--danger);">${ICONS.trash}</button>
+                      </div>
+                    </div>`;
+                }).join('')}
+              </div>` : `
+              <div class="empty-state" style="padding:20px 14px;">
+                <p style="margin:0;">Категорій ще немає. Додайте першу категорію вище.</p>
+              </div>`}
+          `,
+          footHtml: `<button class="btn btn-primary" id="cat-done-btn">${onDone ? 'Назад до форми' : 'Готово'}</button>`,
+          onOpen: (root) => {
+            const doneBtn = document.getElementById('cat-done-btn');
+            doneBtn.addEventListener('click', () => {
+              if (typeof onDone === 'function') onDone();
+              else closeModal();
+            });
+            // Also ensure X button / backdrop don't strand material form caller if onDone provided
+            const closeBtn = document.getElementById('modal-close-btn');
+            if (closeBtn && typeof onDone === 'function') {
+              closeBtn.onclick = () => onDone();
+            }
+
+            const newInp = document.getElementById('cat-new-input');
+            const submitNew = async () => {
+              const added = await addCategory(newInp.value);
+              if (added) {
+                if (typeof safeHooks.onAdded === 'function') safeHooks.onAdded(added);
+                editingCat = null;
+                renderCatModal();
+              } else {
+                newInp.focus();
+              }
+            };
+            document.getElementById('cat-add-btn').addEventListener('click', submitNew);
+            newInp.addEventListener('keydown', (e) => {
+              if (e.key === 'Enter') { e.preventDefault(); submitNew(); }
+            });
+
+            const restBtn = document.getElementById('cat-restore-defaults');
+            if (restBtn) restBtn.addEventListener('click', async () => {
+              await saveCategoriesList([...cats, ...missingDefaults]);
+              renderMain();
+              toast(`Додано стандартних категорій: ${missingDefaults.length}`, 'success');
+              renderCatModal();
+            });
+
+            root.querySelectorAll('[data-cat-edit]').forEach((btn) => btn.addEventListener('click', () => {
+              editingCat = btn.dataset.catEdit;
+              renderCatModal();
+            }));
+
+            const editInp = document.getElementById('cat-edit-input');
+            if (editInp) {
+              editInp.focus();
+              try { editInp.setSelectionRange(0, editInp.value.length); } catch (_) {}
+              const saveEdit = async () => {
+                const res = await renameCategory(editingCat, editInp.value);
+                if (res.ok) {
+                  if (res.changed && typeof safeHooks.onRenamed === 'function') safeHooks.onRenamed(editingCat, res.name);
+                  editingCat = null;
+                  renderCatModal();
+                } else {
+                  editInp.focus();
+                }
+              };
+              document.getElementById('cat-edit-save').addEventListener('click', saveEdit);
+              document.getElementById('cat-edit-cancel').addEventListener('click', () => { editingCat = null; renderCatModal(); });
+              editInp.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter') { e.preventDefault(); saveEdit(); }
+                if (e.key === 'Escape') { e.preventDefault(); editingCat = null; renderCatModal(); }
+              });
+            }
+
+            root.querySelectorAll('[data-cat-del]').forEach((btn) => btn.addEventListener('click', () => {
+              const target = btn.dataset.catDel;
+              const cnt = countMaterialsInCategory(target);
+              const others = allCategories().filter((c) => c !== target);
+
+              if (cnt === 0) {
+                openModal({
+                  title: 'Видалити категорію?',
+                  bodyHtml: `<p style="margin:0; font-size:14.5px; color:var(--text-muted);">Видалити категорію «${esc(target)}»? У ній немає привʼязаних матеріалів POSM.</p>`,
+                  footHtml: `<button class="btn btn-secondary" id="cd-cancel">Скасувати</button><button class="btn btn-danger-solid" id="cd-ok">Видалити</button>`,
+                  onOpen: () => {
+                    document.getElementById('cd-cancel').addEventListener('click', renderCatModal);
+                    document.getElementById('cd-ok').addEventListener('click', async () => {
+                      await deleteCategory(target, '');
+                      if (typeof safeHooks.onDeleted === 'function') safeHooks.onDeleted(target, '');
+                      editingCat = null;
+                      renderCatModal();
+                    });
+                  }
+                });
+              } else {
+                const reassignOpts = [
+                  `<option value="">Без категорії</option>`,
+                  ...others.map((o) => `<option value="${esc(o)}">${esc(o)}</option>`)
+                ].join('');
+                openModal({
+                  title: 'Видалити категорію?',
+                  bodyHtml: `
+                    <p style="margin:0 0 12px; font-size:14.5px; color:var(--text-muted);">У категорії <strong>«${esc(target)}»</strong> зараз <strong>${fmtNum(cnt)}</strong> вид. POSM. Оберіть, куди їх перенести:</p>
+                    <div class="form-group">
+                      <label class="form-label">Перенести матеріали у:</label>
+                      <select class="select" id="cd-reassign">${reassignOpts}</select>
+                    </div>
+                  `,
+                  footHtml: `<button class="btn btn-secondary" id="cd-cancel">Скасувати</button><button class="btn btn-danger-solid" id="cd-ok">Видалити категорію</button>`,
+                  onOpen: () => {
+                    document.getElementById('cd-cancel').addEventListener('click', renderCatModal);
+                    document.getElementById('cd-ok').addEventListener('click', async () => {
+                      const moveTo = document.getElementById('cd-reassign').value;
+                      await deleteCategory(target, moveTo);
+                      if (typeof safeHooks.onDeleted === 'function') safeHooks.onDeleted(target, moveTo);
+                      editingCat = null;
+                      renderCatModal();
+                    });
+                  }
+                });
+              }
+            }));
+          }
+        });
+      }
+
+      renderCatModal();
+    }
+
+    function openMaterialForm(existing = null, onSaved = null, draft = null) {
+      let draftPhotos = draft ? [...(draft.photos || [])] : (existing ? [...(existing.photos || [])] : []);
       const cats = allCategories();
-      const unitOpts = UNITS.map((u) => `<option value="${esc(u)}" ${(existing?.unit || 'шт.') === u ? 'selected' : ''}>${esc(u)}</option>`).join('');
-      const catOpts = cats.map((c) => `<option value="${esc(c)}" ${(existing?.category || CATEGORIES[0]) === c ? 'selected' : ''}>${esc(c)}</option>`).join('');
+      const initName = draft ? draft.name : (existing?.name || '');
+      const initUnit = draft ? draft.unit : (existing?.unit || 'шт.');
+      const initSku = draft ? draft.sku : (existing?.sku || '');
+      const initMin = draft ? draft.minQty : (existing?.minQty ?? 0);
+      const initDesc = draft ? draft.description : (existing?.description || '');
+      let initCat;
+      if (draft) {
+        initCat = draft.category;
+      } else if (existing) {
+        initCat = existing.category || '';
+      } else {
+        initCat = cats[0] || '';
+      }
+
+      const unitOpts = UNITS.map((u) => `<option value="${esc(u)}" ${initUnit === u ? 'selected' : ''}>${esc(u)}</option>`).join('');
+      const catOpts = [
+        ...cats.map((c) => `<option value="${esc(c)}" ${initCat === c ? 'selected' : ''}>${esc(c)}</option>`),
+        `<option value="" ${initCat === '' ? 'selected' : ''}>Без категорії</option>`
+      ].join('');
+
       function drawGallery() {
         const g = document.getElementById('mf-gallery');
         if (!g) return;
@@ -2024,29 +2356,58 @@
       openModal({
         title: existing ? 'Редагувати матеріал' : 'Новий вид POSM',
         bodyHtml: `
-          <div class="form-group"><label class="form-label">Назва матеріалу *</label><input class="input" id="mf-name" value="${esc(existing?.name || '')}" placeholder="Напр. Постер вітринний A1"></div>
+          <div class="form-group"><label class="form-label">Назва матеріалу *</label><input class="input" id="mf-name" value="${esc(initName)}" placeholder="Напр. Постер вітринний A1"></div>
           <div class="form-row">
-            <div class="form-group"><label class="form-label">Категорія</label><select class="select" id="mf-cat">${catOpts}</select></div>
-            <div class="form-group"><label class="form-label">Одиниця виміру</label><select class="select" id="mf-unit">${unitOpts}</select></div>
+            <div class="form-group">
+              <div class="form-label-row">
+                <label class="form-label" for="mf-cat">Категорія</label>
+                <button type="button" class="mini-link" id="mf-manage-cats">Керувати / +</button>
+              </div>
+              <select class="select" id="mf-cat">${catOpts}</select>
+            </div>
+            <div class="form-group"><label class="form-label" for="mf-unit">Одиниця виміру</label><select class="select" id="mf-unit">${unitOpts}</select></div>
           </div>
           <div class="form-row">
-            <div class="form-group"><label class="form-label">Артикул / Код</label><input class="input" id="mf-sku" value="${esc(existing?.sku || '')}" placeholder="POS-01"></div>
-            <div class="form-group"><label class="form-label">Мін. норма на точку</label><input type="number" inputmode="numeric" min="0" class="input" id="mf-min" value="${existing?.minQty ?? 0}"></div>
+            <div class="form-group"><label class="form-label">Артикул / Код</label><input class="input" id="mf-sku" value="${esc(initSku)}" placeholder="POS-01"></div>
+            <div class="form-group"><label class="form-label">Мін. норма на точку</label><input type="number" inputmode="numeric" min="0" class="input" id="mf-min" value="${esc(initMin)}"></div>
           </div>
-          <div class="form-group"><label class="form-label">Опис / Розмір</label><textarea class="textarea" id="mf-desc" placeholder="Формат, матеріал, де розміщувати...">${esc(existing?.description || '')}</textarea></div>
+          <div class="form-group"><label class="form-label">Опис / Розмір</label><textarea class="textarea" id="mf-desc" placeholder="Формат, матеріал, де розміщувати...">${esc(initDesc)}</textarea></div>
           <div class="form-group"><label class="form-label">Фото матеріалу</label><div class="gallery-grid" id="mf-gallery"></div></div>
         `,
         footHtml: `<button class="btn btn-secondary" id="mf-cancel">Скасувати</button><button class="btn btn-primary" id="mf-save">${existing ? 'Зберегти' : 'Додати'}</button>`,
         onOpen: () => {
           drawGallery();
+          document.getElementById('mf-manage-cats').addEventListener('click', () => {
+            const snap = {
+              name: document.getElementById('mf-name').value,
+              category: document.getElementById('mf-cat').value,
+              unit: document.getElementById('mf-unit').value,
+              sku: document.getElementById('mf-sku').value,
+              minQty: document.getElementById('mf-min').value,
+              description: document.getElementById('mf-desc').value,
+              photos: [...draftPhotos]
+            };
+            openCategoriesModal(
+              () => {
+                const freshExisting = existing ? (getMaterialById(existing.id) || existing) : null;
+                openMaterialForm(freshExisting, onSaved, snap);
+              },
+              {
+                onAdded: (newName) => { snap.category = newName; },
+                onRenamed: (oldN, newN) => { if (snap.category === oldN) snap.category = newN; },
+                onDeleted: (oldN, moveTo) => { if (snap.category === oldN) snap.category = moveTo; }
+              }
+            );
+          });
           document.getElementById('mf-cancel').addEventListener('click', closeModal);
           document.getElementById('mf-save').addEventListener('click', async () => {
             const name = document.getElementById('mf-name').value.trim();
             if (!name) { toast('Введіть назву матеріалу', 'warning'); return; }
+            const catVal = document.getElementById('mf-cat').value;
             const now = new Date().toISOString();
             const rec = {
               id: existing ? existing.id : uid('mt'), name,
-              category: document.getElementById('mf-cat').value,
+              category: catVal,
               unit: document.getElementById('mf-unit').value,
               sku: document.getElementById('mf-sku').value.trim(),
               minQty: Math.max(0, Math.round(Number(document.getElementById('mf-min').value) || 0)),
@@ -2056,6 +2417,9 @@
               updatedAt: now
             };
             await idbPut('materials', rec);
+            if (catVal && !state.categories.some((c) => c.toLowerCase() === catVal.toLowerCase())) {
+              await saveCategoriesList([...state.categories, catVal]);
+            }
             await loadAllFromDB();
             closeModal();
             renderMain();
@@ -2832,6 +3196,7 @@
     async function exportJSON() {
       const payload = {
         app: 'POSM Облік PWA', version: APP_VERSION, exportedAt: new Date().toISOString(),
+        categories: state.categories,
         stores: state.stores, materials: state.materials,
         inventory: Array.from(state.inventory.values()), batches: state.batches, logs: state.logs
       };
@@ -2875,6 +3240,10 @@
             for (const inv of (data.inventory || [])) await idbPut('inventory', inv);
             for (const b of (data.batches || [])) await idbPut('batches', b);
             for (const l of (data.logs || [])) await idbPut('logs', l);
+            const importedCats = Array.isArray(data.categories)
+              ? normalizeCategories([...data.categories, ...data.materials.map((m) => m.category).filter(Boolean)])
+              : normalizeCategories([...DEFAULT_CATEGORIES, ...data.materials.map((m) => m.category).filter(Boolean)]);
+            await setSetting('categories', importedCats);
             await setSetting('demoActive', false);
             await setSetting('demoDismissed', true);
             await setSetting('demoSeeded', true);
@@ -2922,6 +3291,7 @@
           </div>
           <div class="menu-group-title">Управління даними</div>
           <div class="menu-group">
+            <button class="menu-item" id="menu-cats"><div class="menu-item-left"><div class="menu-icon" style="background:var(--primary-soft); color:var(--primary-text);">${ICONS.tag}</div><div><div class="menu-label">Категорії POSM</div><div class="menu-desc">Додати, змінити або видалити (${fmtNum(allCategories().length)})</div></div></div>${ICONS.chevronR}</button>
             <button class="menu-item" id="menu-seed-demo"><div class="menu-item-left"><div class="menu-icon" style="background:var(--warning-soft); color:var(--warning-text);">${ICONS.refresh}</div><div><div class="menu-label">Завантажити демо-дані</div><div class="menu-desc">Замінить поточні дані прикладом</div></div></div>${ICONS.chevronR}</button>
             <button class="menu-item" id="menu-clear-all"><div class="menu-item-left"><div class="menu-icon" style="background:var(--danger-soft); color:var(--danger-text);">${ICONS.trash}</div><div><div class="menu-label" style="color:var(--danger);">Очистити всі дані</div><div class="menu-desc">Видалити магазини, POSM, фото і партії</div></div></div>${ICONS.chevronR}</button>
           </div>
@@ -2946,6 +3316,7 @@
           document.getElementById('menu-imp-json').addEventListener('click', () => { closeModal(); document.getElementById('hidden-json-input').click(); });
           document.getElementById('menu-exp-csv').addEventListener('click', exportCSV);
           document.getElementById('menu-exp-batches-csv').addEventListener('click', exportBatchesCSV);
+          document.getElementById('menu-cats').addEventListener('click', () => { closeModal(); openCategoriesModal(); });
           document.getElementById('menu-seed-demo').addEventListener('click', () => confirmModal({
             title: 'Завантажити демо-дані?', message: 'Усі поточні дані буде замінено тестовим прикладом (4 магазини, 5 POSM, 2 партії).',
             confirmLabel: 'Завантажити', danger: true,
