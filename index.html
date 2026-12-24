@@ -907,6 +907,54 @@
       color: var(--primary-text);
     }
     .surface-mini-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+    [data-theme="dark"] select, [data-theme="dark"] input, [data-theme="dark"] textarea { color-scheme: dark; }
+    .select.select-chev {
+      -webkit-appearance: none;
+      appearance: none;
+      padding-right: 34px;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364748B' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 11px center;
+      background-size: 16px 16px;
+    }
+    [data-theme="dark"] .select.select-chev {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2394A3B8' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    }
+    .srf-pick-chips {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 6px 0 2px;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+    }
+    .srf-pick-chips::-webkit-scrollbar { display: none; }
+    .srf-pick-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--border-strong);
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+    }
+    .srf-pick-chip:active { transform: scale(0.97); }
+    .srf-pick-chip.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+    .srf-pick-chip .cnt {
+      font-size: 10.5px;
+      font-weight: 700;
+      opacity: 0.75;
+    }
     @keyframes spin { to { transform: rotate(360deg); } }
   </style>
   <style id="pdf-page-style">@page { size: A4 portrait; margin: 10mm; }</style>
@@ -990,7 +1038,7 @@
   (() => {
     'use strict';
 
-    const APP_VERSION = '1.3.0';
+    const APP_VERSION = '1.4.0';
     const DB_NAME = 'posm_oblik_db';
     const DB_VERSION = 2;
 
@@ -1271,6 +1319,33 @@
         });
       });
       return Array.from(map.values()).sort((a, b) => a.localeCompare(b, 'uk'));
+    }
+    function collectSurfaceFieldStats(field, defaults = [], extraSurfaces = []) {
+      const usedMap = new Map();
+      const addUsed = (raw) => {
+        const clean = String(raw ?? '').trim();
+        if (!clean) return;
+        const key = clean.toLowerCase();
+        const prev = usedMap.get(key);
+        if (prev) prev.count += 1;
+        else usedMap.set(key, { value: clean, count: 1 });
+      };
+      state.stores.forEach((s) => getStoreSurfaces(s).forEach((sf) => addUsed(sf[field])));
+      (Array.isArray(extraSurfaces) ? extraSurfaces : []).forEach((sf) => addUsed(sf?.[field]));
+      const used = Array.from(usedMap.values()).sort((a, b) => b.count - a.count || a.value.localeCompare(b.value, 'uk'));
+      const defSeen = new Set(usedMap.keys());
+      const defs = [];
+      (Array.isArray(defaults) ? defaults : []).forEach((raw) => {
+        const clean = String(raw ?? '').trim();
+        if (!clean) return;
+        const key = clean.toLowerCase();
+        if (!defSeen.has(key)) {
+          defSeen.add(key);
+          defs.push(clean);
+        }
+      });
+      defs.sort((a, b) => a.localeCompare(b, 'uk'));
+      return { used, defaults: defs };
     }
     function summarizeSurfaces(stores, flt = null, groupBy = 'kind_size') {
       const groups = new Map();
@@ -2452,39 +2527,192 @@
       draw();
     }
 
-    function openSurfaceFormModal({ existing = null, storeName = '', onSave, onDelete = null, onDismiss = null }) {
-      const types = collectSurfaceFieldValues('type', DEFAULT_SURFACE_TYPES);
-      const kinds = collectSurfaceFieldValues('kind', DEFAULT_SURFACE_KINDS);
-      const sizes = collectSurfaceFieldValues('size', DEFAULT_SURFACE_SIZES);
+    function openSurfaceFormModal({ existing = null, storeName = '', extraSurfaces = [], onSave, onDelete = null, onDismiss = null }) {
+      const statsMap = {
+        type: collectSurfaceFieldStats('type', DEFAULT_SURFACE_TYPES, extraSurfaces),
+        kind: collectSurfaceFieldStats('kind', DEFAULT_SURFACE_KINDS, extraSurfaces),
+        size: collectSurfaceFieldStats('size', DEFAULT_SURFACE_SIZES, extraSurfaces)
+      };
+      const allOptions = (field) => {
+        const st = statsMap[field];
+        return [...st.used.map((u) => u.value), ...st.defaults];
+      };
+      const findCanonical = (field, raw) => {
+        const clean = String(raw ?? '').trim().toLowerCase();
+        if (!clean) return '';
+        return allOptions(field).find((v) => v.toLowerCase() === clean) || '';
+      };
+
+      const fieldCfg = {
+        type: {
+          placeholder: 'Напр. Вітрина, Касова зона, Фасад...',
+          emptyOpt: '— Оберіть тип площини —',
+          newOpt: '＋ Ввести новий тип…',
+          newToggle: '+ Новий',
+          listToggle: 'Список',
+          defaultsToggle: 'Стандартні'
+        },
+        kind: {
+          placeholder: 'Напр. Лайтбокс, Клік-рамка, Стікер...',
+          emptyOpt: '— Оберіть вид конструкції —',
+          newOpt: '＋ Ввести новий вид…',
+          newToggle: '+ Новий',
+          listToggle: 'Список',
+          defaultsToggle: 'Стандартні'
+        },
+        size: {
+          placeholder: 'Напр. A1, 100×200',
+          emptyOpt: '— Без розміру —',
+          newOpt: '＋ Інший розмір…',
+          newToggle: 'Свій',
+          listToggle: 'Список',
+          defaultsToggle: 'Список'
+        }
+      };
+
+      const draft = {
+        type: existing?.type || '',
+        kind: existing?.kind || '',
+        size: existing?.size || '',
+        qty: existing?.qty ?? 1,
+        note: existing?.note || ''
+      };
+      const mode = {
+        type: statsMap.type.used.length > 0 && (!draft.type || !!findCanonical('type', draft.type)) ? 'select' : 'custom',
+        kind: statsMap.kind.used.length > 0 && (!draft.kind || !!findCanonical('kind', draft.kind)) ? 'select' : 'custom',
+        size: statsMap.size.used.length > 0 && (!draft.size || !!findCanonical('size', draft.size)) ? 'select' : 'custom'
+      };
+
+      function buildSelectOptions(field) {
+        const st = statsMap[field];
+        const cfg = fieldCfg[field];
+        const curCanon = findCanonical(field, draft[field]);
+        const trimmed = draft[field].trim();
+        const customOptHtml = (trimmed && !curCanon)
+          ? `<optgroup label="Нове значення"><option value="${esc(trimmed)}" selected>${esc(trimmed)}</option></optgroup>`
+          : '';
+        const usedHtml = st.used.length
+          ? `<optgroup label="Вже внесені (${st.used.length})">${st.used.map((it) => `<option value="${esc(it.value)}" ${curCanon === it.value ? 'selected' : ''}>${esc(it.value)} (${it.count})</option>`).join('')}</optgroup>`
+          : '';
+        const defHtml = st.defaults.length
+          ? `<optgroup label="Стандартні">${st.defaults.map((v) => `<option value="${esc(v)}" ${curCanon === v ? 'selected' : ''}>${esc(v)}</option>`).join('')}</optgroup>`
+          : '';
+        return `<option value="" ${(!curCanon && !customOptHtml) ? 'selected' : ''}>${esc(cfg.emptyOpt)}</option>${customOptHtml}${usedHtml}${defHtml}<option value="__NEW__">${esc(cfg.newOpt)}</option>`;
+      }
+
+      function buildQuickChips(field) {
+        const used = statsMap[field].used;
+        if (!used.length) return '';
+        const curLow = draft[field].trim().toLowerCase();
+        return `<div class="srf-pick-chips" role="group" aria-label="Вже внесені значення">
+          ${used.map((it) => `<button type="button" class="srf-pick-chip ${curLow && curLow === it.value.toLowerCase() ? 'active' : ''}" data-srf-chip-field="${field}" data-srf-chip-val="${esc(it.value)}"><span>${esc(it.value)}</span>${it.count > 1 ? `<span class="cnt">×${it.count}</span>` : ''}</button>`).join('')}
+        </div>`;
+      }
+
+      function renderToggleLabel(field) {
+        const hasUsed = statsMap[field].used.length > 0;
+        if (mode[field] === 'select') return fieldCfg[field].newToggle;
+        return hasUsed ? fieldCfg[field].listToggle : fieldCfg[field].defaultsToggle;
+      }
+
+      function bindChipClicks(field, root) {
+        root.querySelectorAll(`[data-srf-chip-field="${field}"]`).forEach((btn) => {
+          btn.addEventListener('click', () => {
+            draft[field] = btn.dataset.srfChipVal;
+            const ctrl = root.querySelector(`#srf-f-${field}`);
+            if (ctrl) ctrl.value = draft[field];
+            root.querySelectorAll(`[data-srf-chip-field="${field}"]`).forEach((b) => {
+              b.classList.toggle('active', b.dataset.srfChipVal === draft[field]);
+            });
+          });
+        });
+      }
+
+      function drawField(field, root) {
+        const cfg = fieldCfg[field];
+        const controlWrap = root.querySelector(`#srf-ctrl-${field}`);
+        const toggleBtn = root.querySelector(`#srf-tgl-${field}`);
+        const chipsWrap = root.querySelector(`#srf-chips-${field}`);
+        if (toggleBtn) toggleBtn.textContent = renderToggleLabel(field);
+
+        if (controlWrap) {
+          if (mode[field] === 'select') {
+            controlWrap.innerHTML = `<select class="select select-chev" id="srf-f-${field}">${buildSelectOptions(field)}</select>`;
+            const sel = root.querySelector(`#srf-f-${field}`);
+            sel.addEventListener('change', () => {
+              if (sel.value === '__NEW__') {
+                draft[field] = '';
+                mode[field] = 'custom';
+                drawField(field, root);
+                const inp = root.querySelector(`#srf-f-${field}`);
+                if (inp) inp.focus();
+                return;
+              }
+              draft[field] = sel.value;
+              if (chipsWrap) {
+                chipsWrap.innerHTML = buildQuickChips(field);
+                bindChipClicks(field, root);
+              }
+            });
+          } else {
+            const listId = `srf-dl-${field}s`;
+            const dlOpts = allOptions(field).map((v) => `<option value="${esc(v)}"></option>`).join('');
+            controlWrap.innerHTML = `<input class="input" id="srf-f-${field}" list="${listId}" value="${esc(draft[field])}" placeholder="${esc(cfg.placeholder)}"><datalist id="${listId}">${dlOpts}</datalist>`;
+            const inp = root.querySelector(`#srf-f-${field}`);
+            inp.addEventListener('input', () => {
+              draft[field] = inp.value;
+              if (chipsWrap) {
+                chipsWrap.innerHTML = buildQuickChips(field);
+                bindChipClicks(field, root);
+              }
+            });
+          }
+        }
+        if (chipsWrap) {
+          chipsWrap.innerHTML = buildQuickChips(field);
+          bindChipClicks(field, root);
+        }
+      }
+
       openModal({
         title: existing ? 'Редагувати площину' : 'Нова рекламна площина',
         onDismiss,
         bodyHtml: `
           ${storeName ? `<div class="text-sm text-muted mb-2">Магазин: <strong>${esc(storeName)}</strong></div>` : ''}
           <div class="form-group">
-            <label class="form-label" for="srf-f-type">Тип площини (зона) *</label>
-            <input class="input" id="srf-f-type" list="srf-dl-types" value="${esc(existing?.type || '')}" placeholder="Напр. Вітрина, Касова зона, Фасад...">
-            <datalist id="srf-dl-types">${types.map((v) => `<option value="${esc(v)}"></option>`).join('')}</datalist>
+            <div class="form-label-row">
+              <label class="form-label" for="srf-f-type">Тип площини (зона) *</label>
+              <button type="button" class="mini-link" id="srf-tgl-type">${esc(renderToggleLabel('type'))}</button>
+            </div>
+            <div id="srf-ctrl-type"></div>
+            <div id="srf-chips-type"></div>
           </div>
           <div class="form-group">
-            <label class="form-label" for="srf-f-kind">Вид (конструкція / формат) *</label>
-            <input class="input" id="srf-f-kind" list="srf-dl-kinds" value="${esc(existing?.kind || '')}" placeholder="Напр. Лайтбокс, Клік-рамка, Стікер...">
-            <datalist id="srf-dl-kinds">${kinds.map((v) => `<option value="${esc(v)}"></option>`).join('')}</datalist>
+            <div class="form-label-row">
+              <label class="form-label" for="srf-f-kind">Вид (конструкція / формат) *</label>
+              <button type="button" class="mini-link" id="srf-tgl-kind">${esc(renderToggleLabel('kind'))}</button>
+            </div>
+            <div id="srf-ctrl-kind"></div>
+            <div id="srf-chips-kind"></div>
           </div>
           <div class="form-row">
             <div class="form-group">
-              <label class="form-label" for="srf-f-size">Розмір</label>
-              <input class="input" id="srf-f-size" list="srf-dl-sizes" value="${esc(existing?.size || '')}" placeholder="A1 (594×841) або 100×200 см">
-              <datalist id="srf-dl-sizes">${sizes.map((v) => `<option value="${esc(v)}"></option>`).join('')}</datalist>
+              <div class="form-label-row">
+                <label class="form-label" for="srf-f-size">Розмір</label>
+                <button type="button" class="mini-link" id="srf-tgl-size">${esc(renderToggleLabel('size'))}</button>
+              </div>
+              <div id="srf-ctrl-size"></div>
             </div>
             <div class="form-group">
-              <label class="form-label" for="srf-f-qty">Кількість (шт.)</label>
-              <input type="number" inputmode="numeric" min="1" class="input" id="srf-f-qty" value="${esc(existing?.qty ?? 1)}">
+              <div class="form-label-row">
+                <label class="form-label" for="srf-f-qty">Кількість (шт.)</label>
+              </div>
+              <input type="number" inputmode="numeric" min="1" class="input" id="srf-f-qty" value="${esc(draft.qty)}">
             </div>
           </div>
           <div class="form-group">
             <label class="form-label" for="srf-f-note">Примітка (необовʼязково)</label>
-            <input class="input" id="srf-f-note" value="${esc(existing?.note || '')}" placeholder="Напр. ліва вітрина, біля входу...">
+            <input class="input" id="srf-f-note" value="${esc(draft.note)}" placeholder="Напр. ліва вітрина, біля входу...">
           </div>
         `,
         footHtml: `
@@ -2492,15 +2720,30 @@
           <button class="btn btn-secondary" id="srf-f-cancel">Назад</button>
           <button class="btn btn-primary" id="srf-f-save">${existing ? 'Зберегти' : 'Додати'}</button>
         `,
-        onOpen: () => {
+        onOpen: (root) => {
+          ['type', 'kind', 'size'].forEach((field) => {
+            drawField(field, root);
+            const tgl = root.querySelector(`#srf-tgl-${field}`);
+            if (tgl) tgl.addEventListener('click', () => {
+              if (mode[field] === 'select') {
+                mode[field] = 'custom';
+                drawField(field, root);
+                const inp = root.querySelector(`#srf-f-${field}`);
+                if (inp) { inp.focus(); try { inp.select(); } catch (_) {} }
+              } else {
+                mode[field] = 'select';
+                drawField(field, root);
+              }
+            });
+          });
           const goBack = () => { if (typeof onDismiss === 'function') onDismiss(); else closeModal(); };
           document.getElementById('srf-f-cancel').addEventListener('click', goBack);
           const delBtn = document.getElementById('srf-f-del');
           if (delBtn && onDelete) delBtn.addEventListener('click', async () => { await onDelete(existing.id); });
           document.getElementById('srf-f-save').addEventListener('click', async () => {
-            const type = document.getElementById('srf-f-type').value.trim();
-            const kind = document.getElementById('srf-f-kind').value.trim();
-            const size = document.getElementById('srf-f-size').value.trim();
+            const type = draft.type.trim();
+            const kind = draft.kind.trim();
+            const size = draft.size.trim();
             const qty = Math.max(1, Math.round(Number(document.getElementById('srf-f-qty').value) || 1));
             const note = document.getElementById('srf-f-note').value.trim();
             if (!type && !kind) { toast('Вкажіть хоча б тип або вид площини', 'warning'); return; }
@@ -2673,6 +2916,7 @@
           const snap = snapshot();
           openSurfaceFormModal({
             storeName: snap.name || 'Новий магазин',
+            extraSurfaces: snap.surfaces,
             onDismiss: () => openStoreForm(existing, snap),
             onSave: (rec) => {
               snap.surfaces.push(rec);
@@ -2688,6 +2932,7 @@
           openSurfaceFormModal({
             existing: target,
             storeName: snap.name || 'Магазин',
+            extraSurfaces: snap.surfaces,
             onDismiss: () => openStoreForm(existing, snap),
             onSave: (rec) => {
               snap.surfaces = snap.surfaces.map((x) => (x.id === rec.id ? rec : x));
