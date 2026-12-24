@@ -784,6 +784,125 @@
     .cat-chip-manage { border-style: dashed !important; border-color: var(--border-strong) !important; color: var(--primary-text) !important; background: var(--primary-soft) !important; }
     .form-label-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 5px; }
     .form-label-row .form-label { margin-bottom: 0; }
+    .surface-filter-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 12px;
+      margin-bottom: 11px;
+      box-shadow: var(--shadow-xs);
+    }
+    .surface-filter-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+    .surface-filter-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 7px;
+    }
+    @media (max-width: 480px) {
+      .surface-filter-grid {
+        grid-template-columns: 1fr;
+        gap: 6px;
+      }
+    }
+    .surface-select {
+      width: 100%;
+      padding: 7px 9px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text);
+      outline: none;
+    }
+    .surface-select:focus { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
+    .surface-summary-card {
+      background: var(--primary-soft);
+      border: 1px solid rgba(99, 102, 241, 0.28);
+      border-radius: 13px;
+      padding: 10px 12px;
+      margin-bottom: 11px;
+      color: var(--primary-text);
+    }
+    .surface-summary-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 6px;
+      flex-wrap: wrap;
+    }
+    .surface-need-list { display: flex; flex-wrap: wrap; gap: 5px; }
+    .surface-need-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 3px 9px;
+      font-size: 11.5px;
+      font-weight: 600;
+    }
+    .surface-need-pill strong { color: var(--primary); }
+    .surface-list { display: flex; flex-direction: column; gap: 7px; }
+    .surface-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 11px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+    .surface-row-info { min-width: 0; flex: 1; }
+    .surface-row-title { font-size: 13.5px; font-weight: 700; color: var(--text); line-height: 1.25; word-break: break-word; }
+    .surface-row-meta { font-size: 11.5px; color: var(--text-subtle); margin-top: 2px; display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+    .surface-row-actions { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
+    .surface-row-actions .icon-btn { width: 32px; height: 32px; border-radius: 9px; background: var(--surface); }
+    .reset-box {
+      background: var(--warning-soft);
+      border: 1px solid rgba(217, 119, 6, 0.34);
+      color: var(--warning-text);
+      border-radius: 12px;
+      padding: 9px 12px;
+      margin-bottom: 12px;
+    }
+    .reset-box .check-row { padding: 0; font-size: 13.5px; color: var(--warning-text); align-items: flex-start; }
+    .reset-box .check-row input { margin-top: 2px; }
+    .reset-box-hint { font-size: 11.5px; margin-top: 4px; margin-left: 27px; opacity: 0.9; line-height: 1.35; }
+    .filter-toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+    .filter-toggle-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 11px;
+      border-radius: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+    .filter-toggle-btn.active {
+      background: var(--primary-soft);
+      border-color: rgba(99, 102, 241, 0.35);
+      color: var(--primary-text);
+    }
+    .surface-mini-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
     @keyframes spin { to { transform: rotate(360deg); } }
   </style>
   <style id="pdf-page-style">@page { size: A4 portrait; margin: 10mm; }</style>
@@ -867,7 +986,7 @@
   (() => {
     'use strict';
 
-    const APP_VERSION = '1.1.0';
+    const APP_VERSION = '1.2.0';
     const DB_NAME = 'posm_oblik_db';
     const DB_VERSION = 2;
 
@@ -881,6 +1000,40 @@
       'Інше'
     ];
     const UNITS = ['шт.', 'компл.', 'рул.', 'уп.', 'м²'];
+    const DEFAULT_SURFACE_TYPES = [
+      'Вітрина',
+      'Вхідна група',
+      'Торговий зал',
+      'Касова зона',
+      'Фасад / Вулиця',
+      'Стіна',
+      'Стелаж / Тумба',
+      'Інше'
+    ];
+    const DEFAULT_SURFACE_KINDS = [
+      'Лайтбокс',
+      'Клік-рамка',
+      'Банер',
+      'Стікер на скло',
+      'Постер / Плакат',
+      'Пілон / Сітілайт',
+      'Штендер',
+      'Шелфтокер / Полиця',
+      'Екран / ТВ',
+      'Підвісна конструкція',
+      'Інше'
+    ];
+    const DEFAULT_SURFACE_SIZES = [
+      'A0 (841×1189)',
+      'A1 (594×841)',
+      'A2 (420×594)',
+      'A3 (297×420)',
+      'A4 (210×297)',
+      '100×200 см',
+      '120×180 см',
+      '200×100 см',
+      '300×100 см'
+    ];
 
     const ICONS = {
       plus: '<svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M12 5v14"/><path d="M5 12h14"/></svg>',
@@ -904,7 +1057,9 @@
       refresh: '<svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>',
       smartphone: '<svg class="ico ico-sm" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M12 18h.01"/></svg>',
       undo: '<svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>',
-      tag: '<svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M12 2H2v10l9.29 9.29a1 1 0 0 0 1.42 0l8.58-8.58a1 1 0 0 0 0-1.42L12 2Z"/><path d="M7 7h.01"/></svg>'
+      tag: '<svg class="ico ico-sm" viewBox="0 0 24 24"><path d="M12 2H2v10l9.29 9.29a1 1 0 0 0 1.42 0l8.58-8.58a1 1 0 0 0 0-1.42L12 2Z"/><path d="M7 7h.01"/></svg>',
+      layers: '<svg class="ico ico-sm" viewBox="0 0 24 24"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>',
+      calendar: '<svg class="ico" style="width:12px;height:12px;" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/></svg>'
     };
 
     const state = {
@@ -913,7 +1068,10 @@
       overviewMode: 'materials',
       overviewSearch: '',
       overviewMatFilter: [],
+      overviewSurfaceOpen: false,
+      overviewSurfaceFilter: { type: '', kind: '', size: '' },
       storesSearch: '',
+      storesSurfaceFilter: { type: '', kind: '', size: '' },
       materialsSearch: '',
       materialsCatFilter: 'ALL',
       batchesFilter: 'all',
@@ -935,8 +1093,11 @@
         storeIds: null,
         materialIds: null,
         categories: null,
+        surfaceType: '',
+        surfaceKind: '',
+        surfaceSize: '',
         orientation: 'portrait',
-        sections: { kpi: true, charts: true, matrix: true, batches: true, logs: true, photos: false }
+        sections: { kpi: true, charts: true, matrix: true, batches: true, logs: true, surfaces: true, photos: false }
       },
       lightbox: null
     };
@@ -1014,6 +1175,202 @@
     function getMaterialRemainingInBatches(materialId) {
       return state.batches.filter((b) => b.materialId === materialId).reduce((s, b) => s + getBatchRemaining(b), 0);
     }
+    // Shipment date helpers (for Overview store & material tiles)
+    function getShipmentDate(storeId, materialId) {
+      const rec = state.inventory.get(`${storeId}::${materialId}`);
+      if (!rec || (Number(rec.qty) || 0) <= 0) return '';
+      if (rec.shippedAt) return String(rec.shippedAt).slice(0, 10);
+      let latestAlloc = '';
+      state.batches.forEach((b) => {
+        if (b.materialId !== materialId) return;
+        (b.allocations || []).forEach((a) => {
+          if (a.storeId === storeId && a.deliveredAt) {
+            const d = String(a.deliveredAt).slice(0, 10);
+            if (d > latestAlloc) latestAlloc = d;
+          }
+        });
+      });
+      if (latestAlloc) return latestAlloc;
+      let latestLog = '';
+      state.logs.forEach((l) => {
+        if (l.storeId === storeId && l.materialId === materialId && (l.type === 'delivery' || Number(l.delta) > 0) && l.date) {
+          const d = String(l.date).slice(0, 10);
+          if (d > latestLog) latestLog = d;
+        }
+      });
+      if (latestLog) return latestLog;
+      return rec.updatedAt ? String(rec.updatedAt).slice(0, 10) : '';
+    }
+    function getStoreLastShipmentDate(storeId, matIdsSet = null) {
+      let latest = '';
+      state.materials.forEach((m) => {
+        if (matIdsSet && matIdsSet.size && !matIdsSet.has(m.id)) return;
+        const d = getShipmentDate(storeId, m.id);
+        if (d && d > latest) latest = d;
+      });
+      return latest;
+    }
+
+    // Advertising Surfaces ("Площини") helpers
+    function normalizeSurface(raw) {
+      const qty = Math.max(1, Math.round(Number(raw?.qty) || 1));
+      return {
+        id: raw?.id || uid('srf'),
+        type: String(raw?.type ?? '').trim(),
+        kind: String(raw?.kind ?? '').trim(),
+        size: String(raw?.size ?? '').trim(),
+        qty,
+        note: String(raw?.note ?? '').trim()
+      };
+    }
+    function getStoreSurfaces(store) {
+      return Array.isArray(store?.surfaces) ? store.surfaces.map(normalizeSurface) : [];
+    }
+    function hasActiveSurfaceFilter(flt) {
+      return !!(flt && (flt.type || flt.kind || flt.size));
+    }
+    function surfaceMatchesFilter(sf, flt) {
+      if (!flt) return true;
+      if (flt.type && sf.type.toLowerCase() !== flt.type.toLowerCase()) return false;
+      if (flt.kind && sf.kind.toLowerCase() !== flt.kind.toLowerCase()) return false;
+      if (flt.size && sf.size.toLowerCase() !== flt.size.toLowerCase()) return false;
+      return true;
+    }
+    function getMatchingSurfaces(store, flt) {
+      const all = getStoreSurfaces(store);
+      if (!hasActiveSurfaceFilter(flt)) return all;
+      return all.filter((sf) => surfaceMatchesFilter(sf, flt));
+    }
+    function getSurfacesQty(list) {
+      return (list || []).reduce((sum, sf) => sum + (Number(sf.qty) || 1), 0);
+    }
+    function collectSurfaceFieldValues(field, defaults = []) {
+      const map = new Map();
+      const addVal = (v) => {
+        const clean = String(v ?? '').trim();
+        if (!clean) return;
+        const key = clean.toLowerCase();
+        if (!map.has(key)) map.set(key, clean);
+      };
+      state.stores.forEach((s) => getStoreSurfaces(s).forEach((sf) => addVal(sf[field])));
+      defaults.forEach(addVal);
+      return Array.from(map.values()).sort((a, b) => a.localeCompare(b, 'uk'));
+    }
+    function collectUsedSurfaceValues(field) {
+      const map = new Map();
+      state.stores.forEach((s) => {
+        getStoreSurfaces(s).forEach((sf) => {
+          const clean = String(sf[field] ?? '').trim();
+          if (!clean) return;
+          const key = clean.toLowerCase();
+          if (!map.has(key)) map.set(key, clean);
+        });
+      });
+      return Array.from(map.values()).sort((a, b) => a.localeCompare(b, 'uk'));
+    }
+    function summarizeSurfaces(stores, flt = null, groupBy = 'kind_size') {
+      const groups = new Map();
+      let totalQty = 0;
+      let matchingStoresCount = 0;
+      stores.forEach((s) => {
+        const matched = getMatchingSurfaces(s, flt);
+        if (!matched.length) return;
+        matchingStoresCount++;
+        matched.forEach((sf) => {
+          const q = Number(sf.qty) || 1;
+          totalQty += q;
+          let label = '';
+          if (groupBy === 'type') label = sf.type || 'Без типу';
+          else if (groupBy === 'size') label = sf.size || 'Без розміру';
+          else if (groupBy === 'full') label = [sf.type || '—', sf.kind || '—', sf.size || '—'].join(' · ');
+          else label = [sf.kind || sf.type || 'Без виду', sf.size || 'Без розміру'].join(' · ');
+          const key = label.toLowerCase();
+          if (!groups.has(key)) {
+            groups.set(key, { label, type: sf.type, kind: sf.kind, size: sf.size, qty: 0, storesMap: new Map() });
+          }
+          const g = groups.get(key);
+          g.qty += q;
+          g.storesMap.set(s.id, { store: s, qty: (g.storesMap.get(s.id)?.qty || 0) + q });
+        });
+      });
+      const items = Array.from(groups.values())
+        .map((g) => ({
+          label: g.label,
+          type: g.type,
+          kind: g.kind,
+          size: g.size,
+          qty: g.qty,
+          stores: Array.from(g.storesMap.values()).sort((a, b) => b.qty - a.qty)
+        }))
+        .sort((a, b) => b.qty - a.qty || a.label.localeCompare(b.label, 'uk'));
+      return { totalQty, matchingStoresCount, items };
+    }
+    function formatSurfaceLabel(sf) {
+      return [sf.type, sf.kind, sf.size].filter(Boolean).join(' · ') || 'Площина';
+    }
+    function renderSurfaceFilterBox(flt, prefix) {
+      const types = collectUsedSurfaceValues('type');
+      const kinds = collectUsedSurfaceValues('kind');
+      const sizes = collectUsedSurfaceValues('size');
+      if (!types.length && !kinds.length && !sizes.length) {
+        return `<div class="text-sm text-muted mb-2" style="padding:2px 2px;">Ще не додано рекламних площин у магазинах. Відкрийте магазин, щоб додати тип, вид і розмір площин.</div>`;
+      }
+      const active = hasActiveSurfaceFilter(flt);
+      return `
+        <div class="surface-filter-box">
+          <div class="surface-filter-head">
+            <span class="flex-gap">${ICONS.layers}<span>Фільтр за площинами</span></span>
+            ${active ? `<button class="mini-link" id="${prefix}-srf-reset">Скинути</button>` : ''}
+          </div>
+          <div class="surface-filter-grid">
+            <div>
+              <label class="text-sm text-muted" style="font-size:10.5px; display:block; margin-bottom:2px;" for="${prefix}-srf-type">Тип</label>
+              <select class="surface-select" id="${prefix}-srf-type">
+                <option value="">Усі типи</option>
+                ${types.map((v) => `<option value="${esc(v)}" ${flt.type.toLowerCase() === v.toLowerCase() ? 'selected' : ''}>${esc(v)}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="text-sm text-muted" style="font-size:10.5px; display:block; margin-bottom:2px;" for="${prefix}-srf-kind">Вид</label>
+              <select class="surface-select" id="${prefix}-srf-kind">
+                <option value="">Усі види</option>
+                ${kinds.map((v) => `<option value="${esc(v)}" ${flt.kind.toLowerCase() === v.toLowerCase() ? 'selected' : ''}>${esc(v)}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="text-sm text-muted" style="font-size:10.5px; display:block; margin-bottom:2px;" for="${prefix}-srf-size">Розмір</label>
+              <select class="surface-select" id="${prefix}-srf-size">
+                <option value="">Усі розміри</option>
+                ${sizes.map((v) => `<option value="${esc(v)}" ${flt.size.toLowerCase() === v.toLowerCase() ? 'selected' : ''}>${esc(v)}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+    function renderSurfaceSummaryCard(stores, flt, showSummaryBtn = true, resetBtnId = '') {
+      const sum = summarizeSurfaces(stores, flt, 'kind_size');
+      const filterDesc = [flt?.type, flt?.kind, flt?.size].filter(Boolean).join(' · ');
+      if (!sum.totalQty) {
+        return `<div class="surface-summary-card"><div class="surface-summary-top"><span>Потрібно площин: 0 од.${filterDesc ? ` (${esc(filterDesc)})` : ''}</span>${resetBtnId ? `<button class="mini-link" id="${resetBtnId}">Скинути</button>` : ''}</div><div class="text-sm">За обраними параметрами площин немає.</div></div>`;
+      }
+      return `
+        <div class="surface-summary-card">
+          <div class="surface-summary-top">
+            <span>Потреба: ${fmtNum(sum.totalQty)} площ. у ${fmtNum(sum.matchingStoresCount)} маг.</span>
+            <div class="flex-gap">
+              ${resetBtnId ? `<button class="mini-link" id="${resetBtnId}">Скинути</button>` : ''}
+              ${showSummaryBtn ? `<button class="mini-link" data-open-srf-summary="1">Детальніше</button>` : ''}
+            </div>
+          </div>
+          <div class="surface-need-list">
+            ${sum.items.slice(0, 10).map((it) => `<span class="surface-need-pill">${esc(it.label)}: <strong>${fmtNum(it.qty)} шт.</strong></span>`).join('')}
+            ${sum.items.length > 10 ? `<span class="surface-need-pill">+ ще ${sum.items.length - 10}</span>` : ''}
+          </div>
+        </div>
+      `;
+    }
+
     function getStoreById(id) { return state.stores.find((s) => s.id === id); }
     function getMaterialById(id) { return state.materials.find((m) => m.id === id); }
     function getBatchById(id) { return state.batches.find((b) => b.id === id); }
@@ -1095,7 +1452,7 @@
         idbGetAll('stores'), idbGetAll('materials'), idbGetAll('inventory'),
         idbGetAll('batches'), idbGetAll('logs'), idbGetAll('settings')
       ]);
-      state.stores = stores.sort((a, b) => (a.name || '').localeCompare(b.name || '', 'uk'));
+      state.stores = stores.map((s) => ({ ...s, surfaces: Array.isArray(s.surfaces) ? s.surfaces.map(normalizeSurface) : [] })).sort((a, b) => (a.name || '').localeCompare(b.name || '', 'uk'));
       state.materials = materials.sort((a, b) => (a.name || '').localeCompare(b.name || '', 'uk'));
       state.inventory = new Map(invArr.map((r) => [r.key, r]));
       state.batches = batches.sort((a, b) => String(b.receivedDate || '').localeCompare(String(a.receivedDate || '')) || String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
@@ -1197,25 +1554,39 @@
     async function setInventoryQty(storeId, materialId, newQty, opts = {}) {
       const qty = Math.max(0, Math.round(Number(newQty) || 0));
       const key = `${storeId}::${materialId}`;
-      const oldQty = getInvQty(storeId, materialId);
+      const existingRec = state.inventory.get(key);
+      const oldQty = existingRec ? (Number(existingRec.qty) || 0) : 0;
       const delta = qty - oldQty;
-      if (delta === 0 && !opts.forceLog) return;
+      const opDate = opts.date || todayISO();
+      const dateChanged = !!(opts.explicitShippedAt && existingRec && existingRec.shippedAt !== opts.explicitShippedAt);
+      if (delta === 0 && !opts.forceLog && !dateChanged) return;
       const now = new Date().toISOString();
       if (qty === 0) {
         await idbDelete('inventory', key);
         state.inventory.delete(key);
       } else {
-        const rec = { key, storeId, materialId, qty, updatedAt: now };
+        const prevShip = existingRec?.shippedAt || (existingRec?.updatedAt ? String(existingRec.updatedAt).slice(0, 10) : '');
+        let shippedAt = prevShip;
+        if (opts.explicitShippedAt) {
+          shippedAt = opts.explicitShippedAt;
+        } else if (opts.preserveShippedAt) {
+          shippedAt = prevShip;
+        } else if (delta > 0) {
+          shippedAt = (!prevShip || opDate >= prevShip) ? opDate : prevShip;
+        } else if (!shippedAt) {
+          shippedAt = opDate;
+        }
+        const rec = { key, storeId, materialId, qty, shippedAt, updatedAt: now };
         await idbPut('inventory', rec);
         state.inventory.set(key, rec);
       }
-      if (!opts.skipLog) {
+      if (!opts.skipLog && (delta !== 0 || opts.forceLog)) {
         await addLog({
           type: opts.logType || 'inventory',
           storeId, materialId, batchId: opts.batchId || '',
           delta, newQty: qty,
           note: opts.note || (delta > 0 ? 'Коригування (+)' : 'Коригування (-)'),
-          date: opts.date || todayISO()
+          date: opDate
         });
       }
     }
@@ -1227,10 +1598,25 @@
         ]);
       }
       const now = new Date().toISOString();
-      const s1 = { id: 'st_demo_1', name: 'ТРЦ СкайМолл', code: 'К-01', address: 'просп. Романа Шухевича, 2Т', contact: 'Олена, 050 111 22 33', note: 'Центральна вхідна група, високий трафік', photos: [], createdAt: now, updatedAt: now };
-      const s2 = { id: 'st_demo_2', name: 'Магазин Хрещатик', code: 'К-02', address: 'вул. Хрещатик, 24', contact: 'Андрій, 067 222 33 44', note: 'Флагманський формат, 2 вітрини', photos: [], createdAt: now, updatedAt: now };
-      const s3 = { id: 'st_demo_3', name: 'ТЦ Проспект', code: 'К-03', address: 'вул. Гната Хоткевича, 1В', contact: 'Ірина, 093 333 44 55', note: 'Біля фудкорта', photos: [], createdAt: now, updatedAt: now };
-      const s4 = { id: 'st_demo_4', name: 'ТЦ Район', code: 'К-04', address: 'вул. Миколи Лаврухіна, 4', contact: 'Максим, 095 444 55 66', note: 'Кутова зона, потрібні стікери на двері', photos: [], createdAt: now, updatedAt: now };
+      const s1 = { id: 'st_demo_1', name: 'ТРЦ СкайМолл', code: 'К-01', address: 'просп. Романа Шухевича, 2Т', contact: 'Олена, 050 111 22 33', note: 'Центральна вхідна група, високий трафік', photos: [], surfaces: [
+        { id: 'srf_d1', type: 'Вітрина', kind: 'Лайтбокс', size: 'A1 (594×841)', qty: 2, note: 'Центральна вітрина' },
+        { id: 'srf_d2', type: 'Вхідна група', kind: 'Стікер на скло', size: '100×200 см', qty: 1, note: 'Вхідні двері' },
+        { id: 'srf_d3', type: 'Касова зона', kind: 'Клік-рамка', size: 'A3 (297×420)', qty: 2, note: 'За касами' }
+      ], createdAt: now, updatedAt: now };
+      const s2 = { id: 'st_demo_2', name: 'Магазин Хрещатик', code: 'К-02', address: 'вул. Хрещатик, 24', contact: 'Андрій, 067 222 33 44', note: 'Флагманський формат, 2 вітрини', photos: [], surfaces: [
+        { id: 'srf_d4', type: 'Вітрина', kind: 'Лайтбокс', size: 'A1 (594×841)', qty: 2, note: 'Обидві вітрини' },
+        { id: 'srf_d5', type: 'Фасад / Вулиця', kind: 'Банер', size: '200×100 см', qty: 1, note: 'Над входом' },
+        { id: 'srf_d6', type: 'Торговий зал', kind: 'Пілон / Сітілайт', size: 'A0 (841×1189)', qty: 1, note: 'Зона новинок' }
+      ], createdAt: now, updatedAt: now };
+      const s3 = { id: 'st_demo_3', name: 'ТЦ Проспект', code: 'К-03', address: 'вул. Гната Хоткевича, 1В', contact: 'Ірина, 093 333 44 55', note: 'Біля фудкорта', photos: [], surfaces: [
+        { id: 'srf_d7', type: 'Вітрина', kind: 'Клік-рамка', size: 'A1 (594×841)', qty: 1, note: '' },
+        { id: 'srf_d8', type: 'Вхідна група', kind: 'Стікер на скло', size: '100×200 см', qty: 1, note: 'Права стулка' },
+        { id: 'srf_d9', type: 'Торговий зал', kind: 'Шелфтокер / Полиця', size: 'A4 (210×297)', qty: 4, note: 'Вітринні полиці' }
+      ], createdAt: now, updatedAt: now };
+      const s4 = { id: 'st_demo_4', name: 'ТЦ Район', code: 'К-04', address: 'вул. Миколи Лаврухіна, 4', contact: 'Максим, 095 444 55 66', note: 'Кутова зона, потрібні стікери на двері', photos: [], surfaces: [
+        { id: 'srf_d10', type: 'Вхідна група', kind: 'Стікер на скло', size: '100×200 см', qty: 2, note: 'Обидві двері' },
+        { id: 'srf_d11', type: 'Касова зона', kind: 'Клік-рамка', size: 'A3 (297×420)', qty: 1, note: '' }
+      ], createdAt: now, updatedAt: now };
 
       const m1 = { id: 'mt_demo_1', name: 'Постер вітринний A1', category: 'Банери / Постери', sku: 'POS-A1-26', unit: 'шт.', minQty: 2, description: 'Глянцевий постер 594×841 мм у клік-рамку', photos: [], createdAt: now, updatedAt: now };
       const m2 = { id: 'mt_demo_2', name: 'Шелфтокер акційний', category: 'Воблери / Шелфтокери', sku: 'SHF-014', unit: 'шт.', minQty: 5, description: 'Пластиковий шелфтокер із вигином', photos: [], createdAt: now, updatedAt: now };
@@ -1242,13 +1628,13 @@
       for (const m of [m1, m2, m3, m4, m5]) await idbPut('materials', m);
 
       const invSeed = [
-        [s1.id, m1.id, 4], [s1.id, m2.id, 18], [s1.id, m3.id, 10], [s1.id, m4.id, 5], [s1.id, m5.id, 2],
-        [s2.id, m1.id, 6], [s2.id, m2.id, 14], [s2.id, m3.id, 12], [s2.id, m5.id, 1],
-        [s3.id, m1.id, 2], [s3.id, m2.id, 8],  [s3.id, m4.id, 3],
-        [s4.id, m2.id, 6], [s4.id, m3.id, 6]
+        [s1.id, m1.id, 4, dateOffsetISO(-6)], [s1.id, m2.id, 18, dateOffsetISO(-10)], [s1.id, m3.id, 10, dateOffsetISO(-8)], [s1.id, m4.id, 5, dateOffsetISO(-1)], [s1.id, m5.id, 2, dateOffsetISO(-14)],
+        [s2.id, m1.id, 6, dateOffsetISO(-4)], [s2.id, m2.id, 14, dateOffsetISO(-11)], [s2.id, m3.id, 12, dateOffsetISO(-7)], [s2.id, m5.id, 1, dateOffsetISO(-15)],
+        [s3.id, m1.id, 2, dateOffsetISO(-2)], [s3.id, m2.id, 8, dateOffsetISO(-9)],   [s3.id, m4.id, 3, todayISO()],
+        [s4.id, m2.id, 6, dateOffsetISO(-12)], [s4.id, m3.id, 6, dateOffsetISO(-5)]
       ];
-      for (const [st, mt, qty] of invSeed) {
-        await idbPut('inventory', { key: `${st}::${mt}`, storeId: st, materialId: mt, qty, updatedAt: now });
+      for (const [st, mt, qty, shippedAt] of invSeed) {
+        await idbPut('inventory', { key: `${st}::${mt}`, storeId: st, materialId: mt, qty, shippedAt, updatedAt: now });
       }
 
       const b1 = {
@@ -1304,6 +1690,8 @@
       await setSetting('demoDismissed', true);
       await setSetting('demoSeeded', true);
       state.overviewMatFilter = [];
+      state.overviewSurfaceFilter = { type: '', kind: '', size: '' };
+      state.storesSurfaceFilter = { type: '', kind: '', size: '' };
       state.materialsCatFilter = 'ALL';
       state.pdfOpts.storeIds = null;
       state.pdfOpts.materialIds = null;
@@ -1316,7 +1704,7 @@
       document.getElementById('modal-root').innerHTML = '';
       document.body.style.overflow = '';
     }
-    function openModal({ title, bodyHtml, footHtml = '', wide = false, onOpen = null }) {
+    function openModal({ title, bodyHtml, footHtml = '', wide = false, onOpen = null, onDismiss = null }) {
       const root = document.getElementById('modal-root');
       root.innerHTML = `
         <div class="modal-backdrop" id="active-backdrop">
@@ -1331,9 +1719,10 @@
         </div>
       `;
       document.body.style.overflow = 'hidden';
+      const dismiss = typeof onDismiss === 'function' ? onDismiss : closeModal;
       const bd = document.getElementById('active-backdrop');
-      bd.addEventListener('click', (e) => { if (e.target === bd) closeModal(); });
-      document.getElementById('modal-close-btn').addEventListener('click', closeModal);
+      bd.addEventListener('click', (e) => { if (e.target === bd) dismiss(); });
+      document.getElementById('modal-close-btn').addEventListener('click', dismiss);
       if (typeof onOpen === 'function') onOpen(root);
     }
     function confirmModal({ title, message, confirmLabel = 'Підтвердити', danger = false, checkboxLabel = '', checkboxDefault = true, onConfirm }) {
@@ -1445,6 +1834,12 @@
       const showDemoBanner = state.settings.demoActive && !state.settings.demoDismissed;
       const selectedMatIds = new Set(state.overviewMatFilter);
       const q = state.overviewSearch.trim().toLowerCase();
+      const srfFlt = state.overviewSurfaceFilter;
+      const srfActive = hasActiveSurfaceFilter(srfFlt);
+      const eligibleStores = srfActive
+        ? state.stores.filter((s) => getMatchingSurfaces(s, srfFlt).length > 0)
+        : state.stores;
+      const activeSrfCount = [srfFlt.type, srfFlt.kind, srfFlt.size].filter(Boolean).length;
 
       let bodyHtml = '';
       if (state.stores.length === 0 && state.materials.length === 0) {
@@ -1464,17 +1859,17 @@
           if (selectedMatIds.size && !selectedMatIds.has(m.id)) return false;
           if (!q) return true;
           const matchMat = (m.name + ' ' + (m.category || '') + ' ' + (m.sku || '')).toLowerCase().includes(q);
-          const matchStore = state.stores.some((s) => getInvQty(s.id, m.id) > 0 && s.name.toLowerCase().includes(q));
+          const matchStore = eligibleStores.some((s) => getInvQty(s.id, m.id) > 0 && s.name.toLowerCase().includes(q));
           return matchMat || matchStore;
         });
         bodyHtml = !mats.length
           ? `<div class="empty-state"><h3>Нічого не знайдено</h3><p>Спробуйте змінити фільтр або пошуковий запит.</p></div>`
           : `<div class="cards-grid">${mats.map((m) => {
-              const total = getMaterialTotalInStores(m.id);
+              const total = eligibleStores.reduce((acc, st) => acc + getInvQty(st.id, m.id), 0);
               const rem = getMaterialRemainingInBatches(m.id);
-              const storeRows = state.stores
-                .map((s) => ({ store: s, qty: getInvQty(s.id, m.id) }))
-                .filter((r) => r.qty > 0 || (q && r.store.name.toLowerCase().includes(q)) || selectedMatIds.has(m.id));
+              const storeRows = eligibleStores
+                .map((s) => ({ store: s, qty: getInvQty(s.id, m.id), shipDate: getShipmentDate(s.id, m.id) }))
+                .filter((r) => r.qty > 0 || (q && r.store.name.toLowerCase().includes(q)) || selectedMatIds.has(m.id) || srfActive);
               return `
                 <div class="card">
                   <div class="card-head">
@@ -1487,16 +1882,23 @@
                         ${rem > 0 ? `<span class="badge badge-warning">Склад: ${fmtNum(rem)} ${esc(m.unit || 'шт.')}</span>` : ''}
                       </div>
                     </div>
-                    <div class="qty-pill-lg"><div class="num">${fmtNum(total)}</div><div class="lbl">${esc(m.unit || 'шт.')} у точках</div></div>
+                    <div class="qty-pill-lg"><div class="num">${fmtNum(total)}</div><div class="lbl">${esc(m.unit || 'шт.')} ${srfActive ? 'за площ.' : 'у точках'}</div></div>
                   </div>
                   <div class="sublist">
-                    ${storeRows.length ? storeRows.map(({ store, qty }) => `
+                    ${storeRows.length ? storeRows.map(({ store, qty, shipDate }) => {
+                      const matchedSrfQty = srfActive ? getSurfacesQty(getMatchingSurfaces(store, srfFlt)) : 0;
+                      const metaParts = [];
+                      if (store.code) metaParts.push(esc(store.code));
+                      if (qty > 0 && shipDate) metaParts.push(`Відвантаж.: <strong>${fmtDate(shipDate)}</strong>`);
+                      else if (qty === 0) metaParts.push('Не відвантаж.');
+                      if (srfActive && matchedSrfQty > 0) metaParts.push(`Площ.: ${fmtNum(matchedSrfQty)}`);
+                      return `
                       <div class="subrow">
                         <div class="subrow-info" data-open-store="${esc(store.id)}" style="cursor:pointer;">
                           ${renderThumb(store.photos, 'store', 'sm')}
                           <div style="min-width:0;">
                             <div class="subrow-name">${esc(store.name)}</div>
-                            ${store.code ? `<div class="subrow-sub">${esc(store.code)}</div>` : ''}
+                            <div class="subrow-sub">${metaParts.join(' · ')}</div>
                           </div>
                         </div>
                         <div class="stepper">
@@ -1504,25 +1906,29 @@
                           <button class="step-val" data-edit-qty="1" data-store="${esc(store.id)}" data-mat="${esc(m.id)}">${fmtNum(qty)}</button>
                           <button class="step-btn" data-step="1" data-store="${esc(store.id)}" data-mat="${esc(m.id)}" aria-label="Збільшити">+</button>
                         </div>
-                      </div>`).join('') : `<div class="text-sm text-muted">Ще немає у жодному магазині.</div>`}
+                      </div>`;
+                    }).join('') : `<div class="text-sm text-muted">${rem > 0 ? 'Ще не відвантажено (очікує доставки з партії).' : 'Ще немає у жодному магазині.'}</div>`}
                     ${state.stores.length ? `<button class="btn btn-secondary btn-xs mt-2" data-assign-mat="${esc(m.id)}" style="align-self:flex-start;">${ICONS.plus} Додати в магазин</button>` : ''}
                   </div>
                 </div>`;
             }).join('')}</div>`;
       } else {
-        const stores = state.stores.filter((s) => {
+        const stores = eligibleStores.filter((s) => {
           if (q && !(s.name + ' ' + (s.code || '') + ' ' + (s.address || '')).toLowerCase().includes(q)) return false;
           if (selectedMatIds.size) return Array.from(selectedMatIds).some((mid) => getInvQty(s.id, mid) > 0);
           return true;
         });
         bodyHtml = !stores.length
-          ? `<div class="empty-state"><h3>Магазинів не знайдено</h3><p>За вибраним фільтром немає залишків або перевірте пошук.</p></div>`
+          ? `<div class="empty-state"><h3>Магазинів не знайдено</h3><p>За вибраним фільтром немає залишків або площин.</p></div>`
           : `<div class="cards-grid">${stores.map((s) => {
               const matsToShow = state.materials
                 .filter((m) => (!selectedMatIds.size || selectedMatIds.has(m.id)))
-                .map((m) => ({ mat: m, qty: getInvQty(s.id, m.id) }))
+                .map((m) => ({ mat: m, qty: getInvQty(s.id, m.id), shipDate: getShipmentDate(s.id, m.id) }))
                 .filter((r) => r.qty > 0 || selectedMatIds.has(r.mat.id));
               const totalQty = selectedMatIds.size ? matsToShow.reduce((a, r) => a + r.qty, 0) : getStoreTotal(s.id);
+              const lastDate = getStoreLastShipmentDate(s.id, selectedMatIds);
+              const matchedSrf = getMatchingSurfaces(s, srfFlt);
+              const matchedSrfQty = getSurfacesQty(matchedSrf);
               return `
                 <div class="card">
                   <div class="card-head">
@@ -1531,19 +1937,26 @@
                       <h3 class="card-title">${esc(s.name)}</h3>
                       <div class="card-meta">
                         ${s.code ? `<span class="badge badge-primary">${esc(s.code)}</span>` : ''}
-                        ${s.address ? `<span>${esc(s.address)}</span>` : ''}
+                        ${lastDate ? `<span class="badge badge-neutral" title="Дата останнього відвантаження">${ICONS.calendar} ${fmtDate(lastDate)}</span>` : (totalQty === 0 ? `<span class="badge badge-neutral">Не відвантаж.</span>` : '')}
+                        ${matchedSrfQty > 0 ? `<span class="badge ${srfActive ? 'badge-primary' : 'badge-neutral'}">${ICONS.layers} ${fmtNum(matchedSrfQty)} площ.</span>` : ''}
                       </div>
+                      ${s.address ? `<div class="text-sm text-muted" style="font-size:12px; margin-top:2px;">${esc(s.address)}</div>` : ''}
                     </div>
                     <div class="qty-pill-lg"><div class="num">${fmtNum(totalQty)}</div><div class="lbl">${selectedMatIds.size ? 'за фільтром' : 'всього од.'}</div></div>
                   </div>
                   <div class="sublist">
-                    ${matsToShow.length ? matsToShow.map(({ mat, qty }) => `
+                    ${matsToShow.length ? matsToShow.map(({ mat, qty, shipDate }) => {
+                      const subMeta = [];
+                      if (mat.category) subMeta.push(esc(mat.category));
+                      if (qty > 0 && shipDate) subMeta.push(`Відвантаж.: <strong>${fmtDate(shipDate)}</strong>`);
+                      else if (qty === 0) subMeta.push('Не відвантаж.');
+                      return `
                       <div class="subrow">
                         <div class="subrow-info" data-open-mat="${esc(mat.id)}" style="cursor:pointer;">
                           ${renderThumb(mat.photos, 'box', 'sm')}
                           <div style="min-width:0;">
                             <div class="subrow-name">${esc(mat.name)}</div>
-                            <div class="subrow-sub">${esc(mat.category || '')}</div>
+                            <div class="subrow-sub">${subMeta.join(' · ')}</div>
                           </div>
                         </div>
                         <div class="stepper">
@@ -1551,7 +1964,8 @@
                           <button class="step-val" data-edit-qty="1" data-store="${esc(s.id)}" data-mat="${esc(mat.id)}">${fmtNum(qty)}</button>
                           <button class="step-btn" data-step="1" data-store="${esc(s.id)}" data-mat="${esc(mat.id)}">+</button>
                         </div>
-                      </div>`).join('') : `<div class="text-sm text-muted">Порожній баланс POSM.</div>`}
+                      </div>`;
+                    }).join('') : `<div class="text-sm text-muted">Порожній баланс POSM.</div>`}
                     ${state.materials.length ? `<button class="btn btn-secondary btn-xs mt-2" data-assign-store="${esc(s.id)}" style="align-self:flex-start;">${ICONS.plus} Додати POSM у магазин</button>` : ''}
                   </div>
                 </div>`;
@@ -1587,6 +2001,15 @@
                   ${esc(m.name)} <span class="chip-count">${fmtNum(getMaterialTotalInStores(m.id))}</span>
                 </button>`).join('')}
             </div>` : ''}
+          <div class="filter-toggle-row">
+            <button class="filter-toggle-btn ${(state.overviewSurfaceOpen || srfActive) ? 'active' : ''}" id="ov-srf-toggle">
+              ${ICONS.layers}
+              <span>Фільтр площин${activeSrfCount ? ` (${activeSrfCount})` : ''}</span>
+            </button>
+            ${srfActive ? `<span class="text-sm fw-bold" style="color:var(--primary);">Підходить: ${fmtNum(eligibleStores.length)} маг.</span>` : `<button class="mini-link" data-open-srf-summary="1">Зведення площин</button>`}
+          </div>
+          ${state.overviewSurfaceOpen ? renderSurfaceFilterBox(srfFlt, 'ov') : ''}
+          ${srfActive ? renderSurfaceSummaryCard(eligibleStores, srfFlt, true, state.overviewSurfaceOpen ? '' : 'ov-srf-reset-sum') : ''}
           <div class="segmented">
             <button class="seg-btn ${state.overviewMode === 'materials' ? 'active' : ''}" data-ov-mode="materials">По матеріалах</button>
             <button class="seg-btn ${state.overviewMode === 'stores' ? 'active' : ''}" data-ov-mode="stores">По магазинах</button>
@@ -1638,6 +2061,18 @@
       container.querySelectorAll('[data-ov-mode]').forEach((btn) => {
         btn.addEventListener('click', () => { state.overviewMode = btn.dataset.ovMode; renderOverview(container); });
       });
+      const ovSrfToggle = document.getElementById('ov-srf-toggle');
+      if (ovSrfToggle) ovSrfToggle.addEventListener('click', () => {
+        state.overviewSurfaceOpen = !state.overviewSurfaceOpen;
+        renderOverview(container);
+      });
+      const ovSumRst = document.getElementById('ov-srf-reset-sum');
+      if (ovSumRst) ovSumRst.addEventListener('click', () => {
+        state.overviewSurfaceFilter = { type: '', kind: '', size: '' };
+        renderOverview(container);
+      });
+      bindSurfaceFilterEvents(container, 'ov', state.overviewSurfaceFilter, () => renderOverview(container));
+      container.querySelectorAll('[data-open-srf-summary]').forEach((b) => b.addEventListener('click', () => openSurfacesSummaryModal(srfActive ? srfFlt : null)));
       bindInventoryActions(container);
     }
 
@@ -1681,7 +2116,7 @@
             <input type="number" inputmode="numeric" min="0" class="input" id="qq-val" value="${cur}">
           </div>
           <div class="form-row">
-            <div class="form-group"><label class="form-label">Дата</label><input type="date" class="input" id="qq-date" value="${todayISO()}"></div>
+            <div class="form-group"><label class="form-label">Дата відвантаження</label><input type="date" class="input" id="qq-date" value="${esc(getShipmentDate(storeId, materialId) || todayISO())}"></div>
             <div class="form-group"><label class="form-label">Поточний залишок</label><div class="input" style="color:var(--text-subtle);">${fmtNum(cur)} ${esc(mat.unit || 'шт.')}</div></div>
           </div>
           <div class="form-group"><label class="form-label">Коментар (необовʼязково)</label><input type="text" class="input" id="qq-note" placeholder="Напр. Інвентаризація, списання пошкоджених..."></div>
@@ -1695,7 +2130,7 @@
             const val = Math.max(0, Math.round(Number(inp.value) || 0));
             const date = document.getElementById('qq-date').value || todayISO();
             const note = document.getElementById('qq-note').value.trim();
-            await setInventoryQty(storeId, materialId, val, { date, note: note || 'Ручне коригування' });
+            await setInventoryQty(storeId, materialId, val, { date, explicitShippedAt: val > 0 ? date : '', note: note || 'Ручне коригування' });
             closeModal();
             renderMain();
             toast('Залишок оновлено', 'success');
@@ -1733,7 +2168,7 @@
             const note = document.getElementById('as-note').value.trim();
             if (!st || !mt) return;
             const target = mode === 'add' ? getInvQty(st, mt) + q : q;
-            await setInventoryQty(st, mt, target, { date, note: note || (mode === 'add' ? `Додано +${q}` : 'Оновлення балансу') });
+            await setInventoryQty(st, mt, target, { date, explicitShippedAt: target > 0 ? date : '', note: note || (mode === 'add' ? `Додано +${q}` : 'Оновлення балансу') });
             closeModal();
             renderMain();
             toast('Баланс оновлено', 'success');
@@ -1743,47 +2178,222 @@
     }
 
     // TAB 2: STORES
+    function bindSurfaceFilterEvents(root, prefix, flt, rerender) {
+      ['type', 'kind', 'size'].forEach((field) => {
+        const sel = root.querySelector(`#${prefix}-srf-${field}`);
+        if (sel) sel.addEventListener('change', () => {
+          flt[field] = sel.value;
+          rerender();
+        });
+      });
+      const rst = root.querySelector(`#${prefix}-srf-reset`);
+      if (rst) rst.addEventListener('click', () => {
+        flt.type = ''; flt.kind = ''; flt.size = '';
+        rerender();
+      });
+    }
+
+    function openSurfacesSummaryModal(initialFlt = null) {
+      let groupBy = 'kind_size';
+      const flt = initialFlt ? { ...initialFlt } : { type: '', kind: '', size: '' };
+
+      function draw() {
+        const sum = summarizeSurfaces(state.stores, flt, groupBy);
+        const allQty = state.stores.reduce((a, s) => a + getSurfacesQty(getStoreSurfaces(s)), 0);
+        openModal({
+          title: 'Потреба по площинах',
+          wide: true,
+          bodyHtml: `
+            <div class="text-sm text-muted mb-2">Зведення показує, скільки і яких рекламних площин є в магазинах, щоб швидко порахувати потрібний тираж POSM.</div>
+            ${renderSurfaceFilterBox(flt, 'sum')}
+            <div class="kpi-grid" style="grid-template-columns: repeat(3, 1fr); margin-bottom:12px;">
+              <div class="kpi-card indigo"><div class="kpi-label">За фільтром</div><div class="kpi-value" style="font-size:20px;">${fmtNum(sum.totalQty)}</div></div>
+              <div class="kpi-card"><div class="kpi-label">Магазинів</div><div class="kpi-value" style="font-size:20px;">${fmtNum(sum.matchingStoresCount)}</div></div>
+              <div class="kpi-card"><div class="kpi-label">Усього площ.</div><div class="kpi-value" style="font-size:20px;">${fmtNum(allQty)}</div></div>
+            </div>
+            <div class="segmented cols-3">
+              <button class="seg-btn ${groupBy === 'kind_size' ? 'active' : ''}" data-sg="kind_size">Вид · Розмір</button>
+              <button class="seg-btn ${groupBy === 'size' ? 'active' : ''}" data-sg="size">За розміром</button>
+              <button class="seg-btn ${groupBy === 'full' ? 'active' : ''}" data-sg="full">Тип · Вид · Розмір</button>
+            </div>
+            ${sum.items.length ? `
+              <div class="surface-list">
+                ${sum.items.map((it) => `
+                  <div class="card" style="padding:10px 12px;">
+                    <div class="flex-between">
+                      <div style="min-width:0;">
+                        <div class="fw-bold" style="font-size:14px;">${esc(it.label)}</div>
+                        <div class="text-sm text-muted">У ${fmtNum(it.stores.length)} маг.</div>
+                      </div>
+                      <div class="flex-gap" style="flex-shrink:0;">
+                        <span class="badge badge-primary" style="font-size:13px; padding:4px 10px;">${fmtNum(it.qty)} шт.</span>
+                        ${groupBy === 'full' ? `<button class="btn btn-secondary btn-xs" data-apply-srf-t="${esc(it.type)}" data-apply-srf-k="${esc(it.kind)}" data-apply-srf-s="${esc(it.size)}">Фільтр</button>` : ''}
+                      </div>
+                    </div>
+                    <div class="surface-mini-tags">
+                      ${it.stores.map((st) => `<button class="surface-need-pill" data-open-store-from-sum="${esc(st.store.id)}" style="cursor:pointer;">${esc(st.store.name)}: <strong>×${fmtNum(st.qty)}</strong></button>`).join('')}
+                    </div>
+                  </div>
+                `).join('')}
+              </div>` : `
+              <div class="empty-state" style="padding:24px 14px;">
+                <h3>Площин не знайдено</h3>
+                <p style="margin:0;">Додайте рекламні площини (тип, вид, розмір) у картці будь-якого магазину.</p>
+              </div>`}
+          `,
+          footHtml: `
+            <button class="btn btn-secondary" id="srf-sum-csv">${ICONS.table} Експорт CSV</button>
+            <button class="btn btn-primary" id="srf-sum-done">Готово</button>
+          `,
+          onOpen: (root) => {
+            document.getElementById('srf-sum-done').addEventListener('click', closeModal);
+            document.getElementById('srf-sum-csv').addEventListener('click', () => exportSurfacesCSV(flt));
+            bindSurfaceFilterEvents(root, 'sum', flt, draw);
+            root.querySelectorAll('[data-sg]').forEach((b) => b.addEventListener('click', () => {
+              groupBy = b.dataset.sg;
+              draw();
+            }));
+            root.querySelectorAll('[data-open-store-from-sum]').forEach((b) => b.addEventListener('click', () => openStoreDetail(b.dataset.openStoreFromSum)));
+            root.querySelectorAll('[data-apply-srf-t]').forEach((b) => b.addEventListener('click', () => {
+              state.storesSurfaceFilter = { type: b.dataset.applySrfT, kind: b.dataset.applySrfK, size: b.dataset.applySrfS };
+              state.tab = 'stores';
+              closeModal();
+              renderMain();
+            }));
+          }
+        });
+      }
+      draw();
+    }
+
+    function openSurfaceFormModal({ existing = null, storeName = '', onSave, onDelete = null, onDismiss = null }) {
+      const types = collectSurfaceFieldValues('type', DEFAULT_SURFACE_TYPES);
+      const kinds = collectSurfaceFieldValues('kind', DEFAULT_SURFACE_KINDS);
+      const sizes = collectSurfaceFieldValues('size', DEFAULT_SURFACE_SIZES);
+      openModal({
+        title: existing ? 'Редагувати площину' : 'Нова рекламна площина',
+        onDismiss,
+        bodyHtml: `
+          ${storeName ? `<div class="text-sm text-muted mb-2">Магазин: <strong>${esc(storeName)}</strong></div>` : ''}
+          <div class="form-group">
+            <label class="form-label" for="srf-f-type">Тип площини (зона) *</label>
+            <input class="input" id="srf-f-type" list="srf-dl-types" value="${esc(existing?.type || '')}" placeholder="Напр. Вітрина, Касова зона, Фасад...">
+            <datalist id="srf-dl-types">${types.map((v) => `<option value="${esc(v)}"></option>`).join('')}</datalist>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="srf-f-kind">Вид (конструкція / формат) *</label>
+            <input class="input" id="srf-f-kind" list="srf-dl-kinds" value="${esc(existing?.kind || '')}" placeholder="Напр. Лайтбокс, Клік-рамка, Стікер...">
+            <datalist id="srf-dl-kinds">${kinds.map((v) => `<option value="${esc(v)}"></option>`).join('')}</datalist>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label" for="srf-f-size">Розмір</label>
+              <input class="input" id="srf-f-size" list="srf-dl-sizes" value="${esc(existing?.size || '')}" placeholder="A1 (594×841) або 100×200 см">
+              <datalist id="srf-dl-sizes">${sizes.map((v) => `<option value="${esc(v)}"></option>`).join('')}</datalist>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="srf-f-qty">Кількість (шт.)</label>
+              <input type="number" inputmode="numeric" min="1" class="input" id="srf-f-qty" value="${esc(existing?.qty ?? 1)}">
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="srf-f-note">Примітка (необовʼязково)</label>
+            <input class="input" id="srf-f-note" value="${esc(existing?.note || '')}" placeholder="Напр. ліва вітрина, біля входу...">
+          </div>
+        `,
+        footHtml: `
+          ${(existing && onDelete) ? `<button class="btn btn-danger btn-sm" id="srf-f-del">${ICONS.trash} Видалити</button>` : ''}
+          <button class="btn btn-secondary" id="srf-f-cancel">Назад</button>
+          <button class="btn btn-primary" id="srf-f-save">${existing ? 'Зберегти' : 'Додати'}</button>
+        `,
+        onOpen: () => {
+          const goBack = () => { if (typeof onDismiss === 'function') onDismiss(); else closeModal(); };
+          document.getElementById('srf-f-cancel').addEventListener('click', goBack);
+          const delBtn = document.getElementById('srf-f-del');
+          if (delBtn && onDelete) delBtn.addEventListener('click', async () => { await onDelete(existing.id); });
+          document.getElementById('srf-f-save').addEventListener('click', async () => {
+            const type = document.getElementById('srf-f-type').value.trim();
+            const kind = document.getElementById('srf-f-kind').value.trim();
+            const size = document.getElementById('srf-f-size').value.trim();
+            const qty = Math.max(1, Math.round(Number(document.getElementById('srf-f-qty').value) || 1));
+            const note = document.getElementById('srf-f-note').value.trim();
+            if (!type && !kind) { toast('Вкажіть хоча б тип або вид площини', 'warning'); return; }
+            const rec = normalizeSurface({ id: existing ? existing.id : uid('srf'), type, kind, size, qty, note });
+            await onSave(rec);
+          });
+        }
+      });
+    }
+
     function renderStores(container) {
       const q = state.storesSearch.trim().toLowerCase();
-      const list = state.stores.filter((s) => !q || (s.name + ' ' + (s.code || '') + ' ' + (s.address || '') + ' ' + (s.contact || '')).toLowerCase().includes(q));
+      const flt = state.storesSurfaceFilter;
+      const srfActive = hasActiveSurfaceFilter(flt);
+      const totalSurfacesAll = state.stores.reduce((a, s) => a + getSurfacesQty(getStoreSurfaces(s)), 0);
+      const list = state.stores.filter((s) => {
+        if (srfActive && !getMatchingSurfaces(s, flt).length) return false;
+        if (q) {
+          const srfText = getStoreSurfaces(s).map((sf) => `${sf.type} ${sf.kind} ${sf.size} ${sf.note}`).join(' ');
+          if (!(s.name + ' ' + (s.code || '') + ' ' + (s.address || '') + ' ' + (s.contact || '') + ' ' + srfText).toLowerCase().includes(q)) return false;
+        }
+        return true;
+      });
       container.innerHTML = `
         <div class="section-top">
-          <div><h1 class="section-title">Магазини</h1><div class="section-sub">Усього точок: ${fmtNum(state.stores.length)}</div></div>
-          <button class="btn btn-primary btn-sm" id="st-add-btn">${ICONS.plus} Магазин</button>
+          <div style="min-width:0;"><h1 class="section-title">Магазини</h1><div class="section-sub">Точок: ${fmtNum(state.stores.length)} · площин: ${fmtNum(totalSurfacesAll)} шт.</div></div>
+          <div class="flex-gap" style="flex-wrap:nowrap; flex-shrink:0;">
+            <button class="btn btn-secondary btn-sm" id="st-srf-summary-btn" title="Зведення по площинах">${ICONS.layers} Потреба</button>
+            <button class="btn btn-primary btn-sm" id="st-add-btn">${ICONS.plus} Магазин</button>
+          </div>
         </div>
         ${state.stores.length ? `
           <div class="search-wrap">
             ${ICONS.search}
-            <input type="search" class="search-input" id="st-search" placeholder="Пошук за назвою, кодом чи адресою..." value="${esc(state.storesSearch)}">
+            <input type="search" class="search-input" id="st-search" placeholder="Пошук магазину, адреси або площини..." value="${esc(state.storesSearch)}">
             ${state.storesSearch ? `<button class="search-clear" id="st-search-clear">${ICONS.x}</button>` : ''}
-          </div>` : ''}
+          </div>
+          ${renderSurfaceFilterBox(flt, 'st')}
+          ${srfActive ? renderSurfaceSummaryCard(list, flt, true) : ''}` : ''}
         ${list.length ? `
           <div class="cards-grid cols-2">
             ${list.map((s) => {
               const tot = getStoreTotal(s.id);
               const kinds = getStoreMatCount(s.id);
+              const allSrf = getStoreSurfaces(s);
+              const shownSrf = srfActive ? getMatchingSurfaces(s, flt) : allSrf;
+              const srfQty = getSurfacesQty(shownSrf);
               return `
                 <div class="card card-click" data-open-store="${esc(s.id)}">
                   <div class="card-head">
                     ${renderThumb(s.photos, 'store', 'lg')}
                     <div class="card-body">
                       <h3 class="card-title">${esc(s.name)}</h3>
-                      <div class="card-meta">${s.code ? `<span class="badge badge-primary">${esc(s.code)}</span>` : ''}<span class="badge badge-neutral">${fmtNum(kinds)} видів</span></div>
+                      <div class="card-meta">
+                        ${s.code ? `<span class="badge badge-primary">${esc(s.code)}</span>` : ''}
+                        <span class="badge badge-neutral">${fmtNum(kinds)} видів</span>
+                        ${allSrf.length ? `<span class="badge ${srfActive ? 'badge-success' : 'badge-neutral'}">${ICONS.layers} ${fmtNum(srfQty)} площ.</span>` : ''}
+                      </div>
                       ${s.address ? `<div class="text-sm text-muted mt-2" style="line-height:1.3;">${esc(s.address)}</div>` : ''}
                     </div>
                     <div class="qty-pill-lg"><div class="num">${fmtNum(tot)}</div><div class="lbl">од. POSM</div></div>
                   </div>
+                  ${shownSrf.length ? `
+                    <div class="surface-mini-tags">
+                      ${shownSrf.slice(0, 4).map((sf) => `<span class="badge badge-neutral" style="font-weight:600;">${esc([sf.kind || sf.type, sf.size].filter(Boolean).join(' · '))} ×${fmtNum(sf.qty)}</span>`).join('')}
+                      ${shownSrf.length > 4 ? `<span class="badge badge-neutral">+${shownSrf.length - 4}</span>` : ''}
+                    </div>` : ''}
                 </div>`;
             }).join('')}
           </div>` : `
           <div class="empty-state">
             <div class="empty-ico">${ICONS.store}</div>
             <h3>${state.stores.length ? 'Магазин не знайдено' : 'Ще немає магазинів'}</h3>
-            <p>${state.stores.length ? 'Спробуйте інший запит.' : 'Додайте перший магазин, щоб фіксувати фото та наявність рекламних матеріалів.'}</p>
+            <p>${state.stores.length ? 'Спробуйте змінити фільтр площин або пошуковий запит.' : 'Додайте перший магазин, щоб фіксувати фото, площини та наявність рекламних матеріалів.'}</p>
             ${!state.stores.length ? `<button class="btn btn-primary" id="st-empty-add">${ICONS.plus} Додати магазин</button>` : ''}
           </div>`}
       `;
       document.getElementById('st-add-btn').addEventListener('click', () => openStoreForm());
+      document.getElementById('st-srf-summary-btn').addEventListener('click', () => openSurfacesSummaryModal(srfActive ? flt : null));
       const ea = document.getElementById('st-empty-add');
       if (ea) ea.addEventListener('click', () => openStoreForm());
       const srch = document.getElementById('st-search');
@@ -1796,11 +2406,32 @@
       });
       const sc = document.getElementById('st-search-clear');
       if (sc) sc.addEventListener('click', () => { state.storesSearch = ''; renderStores(container); });
+      bindSurfaceFilterEvents(container, 'st', state.storesSurfaceFilter, () => renderStores(container));
+      container.querySelectorAll('[data-open-srf-summary]').forEach((b) => b.addEventListener('click', () => openSurfacesSummaryModal(flt)));
       container.querySelectorAll('[data-open-store]').forEach((el) => el.addEventListener('click', () => openStoreDetail(el.dataset.openStore)));
     }
 
-    function openStoreForm(existing = null) {
-      let draftPhotos = existing ? [...(existing.photos || [])] : [];
+    function openStoreForm(existing = null, draft = null) {
+      let draftPhotos = draft ? [...(draft.photos || [])] : (existing ? [...(existing.photos || [])] : []);
+      let draftSurfaces = draft ? draft.surfaces.map(normalizeSurface) : (existing ? getStoreSurfaces(existing) : []);
+      const initName = draft ? draft.name : (existing?.name || '');
+      const initCode = draft ? draft.code : (existing?.code || '');
+      const initContact = draft ? draft.contact : (existing?.contact || '');
+      const initAddr = draft ? draft.address : (existing?.address || '');
+      const initNote = draft ? draft.note : (existing?.note || '');
+
+      function snapshot() {
+        return {
+          name: document.getElementById('sf-name')?.value ?? initName,
+          code: document.getElementById('sf-code')?.value ?? initCode,
+          contact: document.getElementById('sf-contact')?.value ?? initContact,
+          address: document.getElementById('sf-address')?.value ?? initAddr,
+          note: document.getElementById('sf-note')?.value ?? initNote,
+          photos: [...draftPhotos],
+          surfaces: draftSurfaces.map(normalizeSurface)
+        };
+      }
+
       function drawGallery() {
         const g = document.getElementById('sf-gallery');
         if (!g) return;
@@ -1823,21 +2454,88 @@
           drawGallery();
         });
       }
+
+      function drawSurfaces() {
+        const box = document.getElementById('sf-surfaces-box');
+        if (!box) return;
+        const tot = getSurfacesQty(draftSurfaces);
+        box.innerHTML = `
+          <div class="form-label-row" style="margin-bottom:6px;">
+            <label class="form-label">Рекламні площини (${fmtNum(tot)} шт.)</label>
+            <button type="button" class="mini-link" id="sf-add-srf">+ Додати площину</button>
+          </div>
+          ${draftSurfaces.length ? `
+            <div class="surface-list">
+              ${draftSurfaces.map((sf) => `
+                <div class="surface-row">
+                  <div class="surface-row-info">
+                    <div class="surface-row-title">${esc(formatSurfaceLabel(sf))}</div>
+                    <div class="surface-row-meta">
+                      <span class="badge badge-primary">×${fmtNum(sf.qty)} шт.</span>
+                      ${sf.note ? `<span>${esc(sf.note)}</span>` : ''}
+                    </div>
+                  </div>
+                  <div class="surface-row-actions">
+                    <button type="button" class="icon-btn" data-sf-edit-srf="${esc(sf.id)}" aria-label="Редагувати">${ICONS.edit}</button>
+                    <button type="button" class="icon-btn" data-sf-del-srf="${esc(sf.id)}" aria-label="Видалити" style="color:var(--danger);">${ICONS.trash}</button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>` : `<div class="text-sm text-muted">Площини ще не додано (напр. вітрина, лайтбокс, A1).</div>`}
+        `;
+        document.getElementById('sf-add-srf').addEventListener('click', () => {
+          const snap = snapshot();
+          openSurfaceFormModal({
+            storeName: snap.name || 'Новий магазин',
+            onDismiss: () => openStoreForm(existing, snap),
+            onSave: (rec) => {
+              snap.surfaces.push(rec);
+              openStoreForm(existing, snap);
+              toast('Площину додано до форми', 'info', 1800);
+            }
+          });
+        });
+        box.querySelectorAll('[data-sf-edit-srf]').forEach((btn) => btn.addEventListener('click', () => {
+          const snap = snapshot();
+          const target = snap.surfaces.find((x) => x.id === btn.dataset.sfEditSrf);
+          if (!target) return;
+          openSurfaceFormModal({
+            existing: target,
+            storeName: snap.name || 'Магазин',
+            onDismiss: () => openStoreForm(existing, snap),
+            onSave: (rec) => {
+              snap.surfaces = snap.surfaces.map((x) => (x.id === rec.id ? rec : x));
+              openStoreForm(existing, snap);
+            },
+            onDelete: (id) => {
+              snap.surfaces = snap.surfaces.filter((x) => x.id !== id);
+              openStoreForm(existing, snap);
+            }
+          });
+        }));
+        box.querySelectorAll('[data-sf-del-srf]').forEach((btn) => btn.addEventListener('click', () => {
+          draftSurfaces = draftSurfaces.filter((x) => x.id !== btn.dataset.sfDelSrf);
+          drawSurfaces();
+        }));
+      }
+
       openModal({
         title: existing ? 'Редагувати магазин' : 'Новий магазин',
         bodyHtml: `
-          <div class="form-group"><label class="form-label">Назва магазину *</label><input class="input" id="sf-name" value="${esc(existing?.name || '')}" placeholder="Напр. ТРЦ СкайМолл"></div>
+          <div class="form-group"><label class="form-label">Назва магазину *</label><input class="input" id="sf-name" value="${esc(initName)}" placeholder="Напр. ТРЦ СкайМолл"></div>
           <div class="form-row">
-            <div class="form-group"><label class="form-label">Код / № точки</label><input class="input" id="sf-code" value="${esc(existing?.code || '')}" placeholder="К-01"></div>
-            <div class="form-group"><label class="form-label">Контакт / Керуючий</label><input class="input" id="sf-contact" value="${esc(existing?.contact || '')}" placeholder="Імʼя, телефон"></div>
+            <div class="form-group"><label class="form-label">Код / № точки</label><input class="input" id="sf-code" value="${esc(initCode)}" placeholder="К-01"></div>
+            <div class="form-group"><label class="form-label">Контакт / Керуючий</label><input class="input" id="sf-contact" value="${esc(initContact)}" placeholder="Імʼя, телефон"></div>
           </div>
-          <div class="form-group"><label class="form-label">Адреса</label><input class="input" id="sf-address" value="${esc(existing?.address || '')}" placeholder="вул. ..., ТЦ ..."></div>
-          <div class="form-group"><label class="form-label">Примітка</label><textarea class="textarea" id="sf-note" placeholder="Особливості вітрин, графік прийому тощо">${esc(existing?.note || '')}</textarea></div>
+          <div class="form-group"><label class="form-label">Адреса</label><input class="input" id="sf-address" value="${esc(initAddr)}" placeholder="вул. ..., ТЦ ..."></div>
+          <div class="form-group"><label class="form-label">Примітка</label><textarea class="textarea" id="sf-note" placeholder="Особливості вітрин, графік прийому тощо">${esc(initNote)}</textarea></div>
+          <div class="form-group" id="sf-surfaces-box"></div>
           <div class="form-group"><label class="form-label">Фото магазину</label><div class="gallery-grid" id="sf-gallery"></div></div>
         `,
         footHtml: `<button class="btn btn-secondary" id="sf-cancel">Скасувати</button><button class="btn btn-primary" id="sf-save">${existing ? 'Зберегти' : 'Додати'}</button>`,
         onOpen: () => {
           drawGallery();
+          drawSurfaces();
           document.getElementById('sf-cancel').addEventListener('click', closeModal);
           document.getElementById('sf-save').addEventListener('click', async () => {
             const name = document.getElementById('sf-name').value.trim();
@@ -1850,6 +2548,7 @@
               address: document.getElementById('sf-address').value.trim(),
               note: document.getElementById('sf-note').value.trim(),
               photos: draftPhotos,
+              surfaces: draftSurfaces.map(normalizeSurface),
               createdAt: existing ? existing.createdAt : now,
               updatedAt: now
             };
@@ -1887,6 +2586,7 @@
           <div class="flex-gap mb-2">
             ${s.code ? `<span class="badge badge-primary">${esc(s.code)}</span>` : ''}
             <span class="badge badge-neutral">Всього POSM: ${fmtNum(getStoreTotal(s.id))} од.</span>
+            <span class="badge badge-neutral">${ICONS.layers} Площин: ${fmtNum(getSurfacesQty(getStoreSurfaces(s)))} шт.</span>
           </div>
           ${s.address ? `<div class="text-sm text-muted">📍 ${esc(s.address)}</div>` : ''}
           ${s.contact ? `<div class="text-sm text-muted mt-2">👤 ${esc(s.contact)}</div>` : ''}
@@ -1902,13 +2602,40 @@
           </div>
           <div class="divider"></div>
           <div class="flex-between mb-2">
+            <span class="fw-bold text-sm">Рекламні площини (${fmtNum(getSurfacesQty(getStoreSurfaces(s)))} шт.)</span>
+            <button class="btn btn-soft btn-xs" id="sd-add-srf">${ICONS.plus} Площина</button>
+          </div>
+          ${(() => {
+            const srfs = getStoreSurfaces(s);
+            if (!srfs.length) return '<div class="text-sm text-muted">Площини ще не додано. Додайте тип, вид та розмір, щоб знати потребу в рекламі.</div>';
+            return `<div class="surface-list">${srfs.map((sf) => `
+              <div class="surface-row">
+                <div class="surface-row-info">
+                  <div class="surface-row-title">${esc(formatSurfaceLabel(sf))}</div>
+                  <div class="surface-row-meta">
+                    <span class="badge badge-primary">×${fmtNum(sf.qty)} шт.</span>
+                    ${sf.type ? `<span>Тип: ${esc(sf.type)}</span>` : ''}
+                    ${sf.kind ? `<span>Вид: ${esc(sf.kind)}</span>` : ''}
+                    ${sf.size ? `<span>Розмір: ${esc(sf.size)}</span>` : ''}
+                    ${sf.note ? `<span>· ${esc(sf.note)}</span>` : ''}
+                  </div>
+                </div>
+                <div class="surface-row-actions">
+                  <button class="icon-btn" data-sd-edit-srf="${esc(sf.id)}" aria-label="Редагувати">${ICONS.edit}</button>
+                  <button class="icon-btn" data-sd-del-srf="${esc(sf.id)}" aria-label="Видалити" style="color:var(--danger);">${ICONS.trash}</button>
+                </div>
+              </div>
+            `).join('')}</div>`;
+          })()}
+          <div class="divider"></div>
+          <div class="flex-between mb-2">
             <span class="fw-bold text-sm">Наявні POSM</span>
             ${state.materials.length ? `<button class="btn btn-secondary btn-xs" data-assign-store="${esc(s.id)}">${ICONS.plus} Додати</button>` : ''}
           </div>
           ${items.length ? `<div style="display:flex; flex-direction:column; gap:7px;">
             ${items.map(({ mat, qty }) => `
               <div class="subrow">
-                <div class="subrow-info">${renderThumb(mat.photos, 'box', 'sm')}<div style="min-width:0;"><div class="subrow-name">${esc(mat.name)}</div><div class="subrow-sub">${esc(mat.unit || 'шт.')}</div></div></div>
+                <div class="subrow-info">${renderThumb(mat.photos, 'box', 'sm')}<div style="min-width:0;"><div class="subrow-name">${esc(mat.name)}</div><div class="subrow-sub">${esc(mat.unit || 'шт.')}${qty > 0 && getShipmentDate(s.id, mat.id) ? ` · Відвантаж.: ${fmtDate(getShipmentDate(s.id, mat.id))}` : ''}</div></div></div>
                 <div class="stepper">
                   <button class="step-btn" data-step="-1" data-store="${esc(s.id)}" data-mat="${esc(mat.id)}">−</button>
                   <button class="step-val" data-edit-qty="1" data-store="${esc(s.id)}" data-mat="${esc(mat.id)}">${fmtNum(qty)}</button>
@@ -1973,6 +2700,71 @@
             renderMain();
             openStoreDetail(s.id);
           })));
+          const sdAddSrf = document.getElementById('sd-add-srf');
+          if (sdAddSrf) sdAddSrf.addEventListener('click', () => {
+            openSurfaceFormModal({
+              storeName: s.name,
+              onDismiss: () => openStoreDetail(s.id),
+              onSave: async (rec) => {
+                s.surfaces = [...getStoreSurfaces(s), rec];
+                s.updatedAt = new Date().toISOString();
+                await idbPut('stores', s);
+                await loadAllFromDB();
+                renderMain();
+                openStoreDetail(s.id);
+                toast('Площину додано', 'success');
+              }
+            });
+          });
+          root.querySelectorAll('[data-sd-edit-srf]').forEach((btn) => btn.addEventListener('click', () => {
+            const target = getStoreSurfaces(s).find((x) => x.id === btn.dataset.sdEditSrf);
+            if (!target) return;
+            openSurfaceFormModal({
+              existing: target,
+              storeName: s.name,
+              onDismiss: () => openStoreDetail(s.id),
+              onSave: async (rec) => {
+                s.surfaces = getStoreSurfaces(s).map((x) => (x.id === rec.id ? rec : x));
+                s.updatedAt = new Date().toISOString();
+                await idbPut('stores', s);
+                await loadAllFromDB();
+                renderMain();
+                openStoreDetail(s.id);
+                toast('Площину оновлено', 'success');
+              },
+              onDelete: async (delId) => {
+                s.surfaces = getStoreSurfaces(s).filter((x) => x.id !== delId);
+                s.updatedAt = new Date().toISOString();
+                await idbPut('stores', s);
+                await loadAllFromDB();
+                renderMain();
+                openStoreDetail(s.id);
+                toast('Площину видалено', 'success');
+              }
+            });
+          }));
+          root.querySelectorAll('[data-sd-del-srf]').forEach((btn) => btn.addEventListener('click', () => {
+            const target = getStoreSurfaces(s).find((x) => x.id === btn.dataset.sdDelSrf);
+            if (!target) return;
+            openModal({
+              title: 'Видалити площину?',
+              bodyHtml: `<p style="margin:0; font-size:14.5px; color:var(--text-muted);">Видалити «${esc(formatSurfaceLabel(target))}» (×${fmtNum(target.qty)} шт.) з магазину «${esc(s.name)}»?</p>`,
+              footHtml: `<button class="btn btn-secondary" id="sd-ds-cancel">Скасувати</button><button class="btn btn-danger-solid" id="sd-ds-ok">Видалити</button>`,
+              onDismiss: () => openStoreDetail(s.id),
+              onOpen: () => {
+                document.getElementById('sd-ds-cancel').addEventListener('click', () => openStoreDetail(s.id));
+                document.getElementById('sd-ds-ok').addEventListener('click', async () => {
+                  s.surfaces = getStoreSurfaces(s).filter((x) => x.id !== target.id);
+                  s.updatedAt = new Date().toISOString();
+                  await idbPut('stores', s);
+                  await loadAllFromDB();
+                  renderMain();
+                  openStoreDetail(s.id);
+                  toast('Площину видалено', 'success');
+                });
+              }
+            });
+          }));
           bindInventoryActions(root);
         }
       });
@@ -2193,17 +2985,13 @@
               </div>`}
           `,
           footHtml: `<button class="btn btn-primary" id="cat-done-btn">${onDone ? 'Назад до форми' : 'Готово'}</button>`,
+          onDismiss: typeof onDone === 'function' ? onDone : null,
           onOpen: (root) => {
             const doneBtn = document.getElementById('cat-done-btn');
             doneBtn.addEventListener('click', () => {
               if (typeof onDone === 'function') onDone();
               else closeModal();
             });
-            // Also ensure X button / backdrop don't strand material form caller if onDone provided
-            const closeBtn = document.getElementById('modal-close-btn');
-            if (closeBtn && typeof onDone === 'function') {
-              closeBtn.onclick = () => onDone();
-            }
 
             const newInp = document.getElementById('cat-new-input');
             const submitNew = async () => {
@@ -2239,9 +3027,10 @@
               editInp.focus();
               try { editInp.setSelectionRange(0, editInp.value.length); } catch (_) {}
               const saveEdit = async () => {
-                const res = await renameCategory(editingCat, editInp.value);
+                const prevName = editingCat;
+                const res = await renameCategory(prevName, editInp.value);
                 if (res.ok) {
-                  if (res.changed && typeof safeHooks.onRenamed === 'function') safeHooks.onRenamed(editingCat, res.name);
+                  if (res.changed && typeof safeHooks.onRenamed === 'function') safeHooks.onRenamed(prevName, res.name);
                   editingCat = null;
                   renderCatModal();
                 } else {
@@ -2266,6 +3055,7 @@
                   title: 'Видалити категорію?',
                   bodyHtml: `<p style="margin:0; font-size:14.5px; color:var(--text-muted);">Видалити категорію «${esc(target)}»? У ній немає привʼязаних матеріалів POSM.</p>`,
                   footHtml: `<button class="btn btn-secondary" id="cd-cancel">Скасувати</button><button class="btn btn-danger-solid" id="cd-ok">Видалити</button>`,
+                  onDismiss: renderCatModal,
                   onOpen: () => {
                     document.getElementById('cd-cancel').addEventListener('click', renderCatModal);
                     document.getElementById('cd-ok').addEventListener('click', async () => {
@@ -2291,6 +3081,7 @@
                     </div>
                   `,
                   footHtml: `<button class="btn btn-secondary" id="cd-cancel">Скасувати</button><button class="btn btn-danger-solid" id="cd-ok">Видалити категорію</button>`,
+                  onDismiss: renderCatModal,
                   onOpen: () => {
                     document.getElementById('cd-cancel').addEventListener('click', renderCatModal);
                     document.getElementById('cd-ok').addEventListener('click', async () => {
@@ -2640,6 +3431,7 @@
             <label class="form-label">Матеріал (POSM) *</label>
             <select class="select" id="bf-mat" ${existing ? 'disabled' : ''}>${state.materials.map((m) => `<option value="${esc(m.id)}" ${m.id === chosenMatId ? 'selected' : ''}>${esc(m.name)} (${esc(m.unit || 'шт.')})</option>`).join('')}</select>
           </div>
+          ${!existing ? `<div id="bf-reset-wrap"></div>` : ''}
           <div class="form-row">
             <div class="form-group"><label class="form-label">Загальна кількість *</label><input type="number" inputmode="numeric" min="${minAllowed}" class="input" id="bf-qty" value="${existing ? existing.totalQty : ''}" placeholder="Напр. 50"></div>
             <div class="form-group"><label class="form-label">Дата отримання</label><input type="date" class="input" id="bf-date" value="${existing ? existing.receivedDate : todayISO()}"></div>
@@ -2650,12 +3442,40 @@
         `,
         footHtml: `<button class="btn btn-secondary" id="bf-cancel">Скасувати</button><button class="btn btn-primary" id="bf-save">${existing ? 'Зберегти' : 'Створити партію'}</button>`,
         onOpen: () => {
+          const drawResetNotice = () => {
+            if (existing) return;
+            const wrap = document.getElementById('bf-reset-wrap');
+            if (!wrap) return;
+            const mId = document.getElementById('bf-mat').value;
+            const mat = getMaterialById(mId);
+            const unit = mat ? (mat.unit || 'шт.') : 'шт.';
+            const nonZeroStores = state.stores.filter((s) => getInvQty(s.id, mId) > 0);
+            const totalExisting = nonZeroStores.reduce((a, s) => a + getInvQty(s.id, mId), 0);
+            if (nonZeroStores.length > 0) {
+              wrap.innerHTML = `
+                <div class="reset-box">
+                  <label class="check-row">
+                    <input type="checkbox" id="bf-reset-cb" checked>
+                    <span>Обнулити наявні лічильники у магазинах (${fmtNum(nonZeroStores.length)} точ., ${fmtNum(totalExisting)} ${esc(unit)})</span>
+                  </label>
+                  <div class="reset-box-hint">При отриманні нової партії старі залишки цього POSM стануть 0, щоб легко бачити, кому вже поставлено оновлений POSM (історія збережеться в журналі).</div>
+                </div>
+              `;
+            } else {
+              wrap.innerHTML = `<div class="text-sm text-muted mb-2" style="margin-top:-4px;">У магазинах зараз 0 ${esc(unit)} цього POSM.</div>`;
+            }
+          };
+          drawResetNotice();
+          const matSel = document.getElementById('bf-mat');
+          if (matSel && !existing) matSel.addEventListener('change', drawResetNotice);
+
           document.getElementById('bf-cancel').addEventListener('click', closeModal);
           document.getElementById('bf-save').addEventListener('click', async () => {
             const qty = Math.round(Number(document.getElementById('bf-qty').value) || 0);
             if (qty <= 0) { toast('Вкажіть кількість більше 0', 'warning'); return; }
             if (existing && qty < getBatchDelivered(existing)) { toast(`Не може бути менше вже доставленого (${getBatchDelivered(existing)})`, 'warning'); return; }
             const matId = existing ? existing.materialId : document.getElementById('bf-mat').value;
+            const shouldReset = !existing && !!document.getElementById('bf-reset-cb')?.checked;
             const now = new Date().toISOString();
             const rec = {
               id: existing ? existing.id : uid('bt'),
@@ -2670,13 +3490,29 @@
               updatedAt: now
             };
             await idbPut('batches', rec);
+            let resetCount = 0;
             if (!existing) {
               await addLog({ type: 'batch_create', materialId: rec.materialId, batchId: rec.id, delta: rec.totalQty, note: `Нова партія: ${rec.title || 'Без назви'}`, date: rec.receivedDate });
+              if (shouldReset) {
+                for (const s of state.stores) {
+                  if (getInvQty(s.id, matId) > 0) {
+                    await setInventoryQty(s.id, matId, 0, {
+                      logType: 'batch_reset',
+                      batchId: rec.id,
+                      date: rec.receivedDate,
+                      note: `Обнулення (нова партія${rec.title ? ': ' + rec.title : ''})`
+                    });
+                    resetCount++;
+                  }
+                }
+              }
             }
             await loadAllFromDB();
             closeModal();
             renderMain();
-            toast(existing ? 'Партію оновлено' : 'Партію створено', 'success');
+            if (existing) toast('Партію оновлено', 'success');
+            else if (resetCount > 0) toast(`Партію створено · обнулено у ${resetCount} маг.`, 'success', 3400);
+            else toast('Партію створено', 'success');
             if (!existing) openBatchDetail(rec.id);
           });
         }
@@ -2760,7 +3596,7 @@
                 await idbPut('batches', b);
                 if (deduct && getStoreById(al.storeId)) {
                   const next = Math.max(0, getInvQty(al.storeId, b.materialId) - (Number(al.qty) || 0));
-                  await setInventoryQty(al.storeId, b.materialId, next, { logType: 'undo_delivery', batchId: b.id, note: `Скасування доставки: ${b.title || 'Партія'}` });
+                  await setInventoryQty(al.storeId, b.materialId, next, { logType: 'undo_delivery', batchId: b.id, preserveShippedAt: true, note: `Скасування доставки: ${b.title || 'Партія'}` });
                 }
                 await loadAllFromDB();
                 renderMain();
@@ -2866,7 +3702,12 @@
     }
     function getPdfFilteredData() {
       const opts = state.pdfOpts;
-      const stores = state.stores.filter((s) => !opts.storeIds || opts.storeIds.includes(s.id));
+      const srfFlt = { type: opts.surfaceType || '', kind: opts.surfaceKind || '', size: opts.surfaceSize || '' };
+      const stores = state.stores.filter((s) => {
+        if (opts.storeIds && !opts.storeIds.includes(s.id)) return false;
+        if (hasActiveSurfaceFilter(srfFlt) && !getMatchingSurfaces(s, srfFlt).length) return false;
+        return true;
+      });
       const materials = state.materials.filter((m) => {
         if (opts.categories && !opts.categories.includes(m.category)) return false;
         if (opts.materialIds && !opts.materialIds.includes(m.id)) return false;
@@ -2888,12 +3729,12 @@
           return { batch: b, periodAllocs, batchInRange };
         })
         .filter((x) => (!opts.dateFrom && !opts.dateTo) || x.batchInRange || x.periodAllocs.length > 0);
-      return { stores, materials, filteredLogs, filteredBatches };
+      return { stores, materials, filteredLogs, filteredBatches, srfFlt };
     }
 
     function buildPdfReportHtml() {
       const opts = state.pdfOpts;
-      const { stores, materials, filteredLogs, filteredBatches } = getPdfFilteredData();
+      const { stores, materials, filteredLogs, filteredBatches, srfFlt } = getPdfFilteredData();
       const isLand = opts.orientation === 'landscape';
       let totalInStores = 0;
       const matTotals = materials.map((m) => {
@@ -2911,6 +3752,7 @@
         opts.materialIds ? `POSM: ${materials.length} з ${state.materials.length}` : 'Усі POSM'
       ];
       if (opts.categories) chips.push(`Категорії: ${opts.categories.join(', ')}`);
+      if (hasActiveSurfaceFilter(srfFlt)) chips.push(`Площини: ${[srfFlt.type, srfFlt.kind, srfFlt.size].filter(Boolean).join(' · ')}`);
       const maxMat = Math.max(1, ...matTotals.map((x) => x.total));
       const maxStore = Math.max(1, ...storeTotals.map((x) => x.total));
       const useMatrix = materials.length > 0 && materials.length <= (isLand ? 12 : 8);
@@ -2922,7 +3764,7 @@
         matrixHtml = `<table class="pdf-table"><thead><tr><th>Магазин</th>${materials.map((m) => `<th class="pdf-num">${esc(m.name)}</th>`).join('')}<th class="pdf-num">Разом</th></tr></thead><tbody>
           ${stores.map((s) => {
             const rowSum = materials.reduce((a, m) => a + getInvQty(s.id, m.id), 0);
-            return `<tr><td><strong>${esc(s.name)}</strong>${s.code ? ` <span style="color:#64748B;">(${esc(s.code)})</span>` : ''}</td>${materials.map((m) => { const q = getInvQty(s.id, m.id); return `<td class="pdf-num" style="${q === 0 ? 'color:#94A3B8;' : 'font-weight:700;'}">${fmtNum(q)}</td>`; }).join('')}<td class="pdf-num" style="font-weight:800; color:#3730A3;">${fmtNum(rowSum)}</td></tr>`;
+            return `<tr><td><strong>${esc(s.name)}</strong>${s.code ? ` <span style="color:#64748B;">(${esc(s.code)})</span>` : ''}</td>${materials.map((m) => { const q = getInvQty(s.id, m.id); const d = q > 0 ? getShipmentDate(s.id, m.id) : ''; return `<td class="pdf-num" style="${q === 0 ? 'color:#94A3B8;' : 'font-weight:700;'}">${fmtNum(q)}${d ? `<div style="font-size:7.5px; font-weight:500; color:#64748B;">${fmtDate(d)}</div>` : ''}</td>`; }).join('')}<td class="pdf-num" style="font-weight:800; color:#3730A3;">${fmtNum(rowSum)}</td></tr>`;
           }).join('')}
           <tr class="total-row"><td>Усього</td>${matTotals.map((x) => `<td class="pdf-num">${fmtNum(x.total)}</td>`).join('')}<td class="pdf-num" style="color:#3730A3;">${fmtNum(totalInStores)}</td></tr>
         </tbody></table>`;
@@ -2950,7 +3792,7 @@
         </div>`;
       }).join('') : `<div style="color:#64748B; font-size:10.5px;">За обраними фільтрами партій немає.</div>`;
 
-      const typeNames = { delivery: 'Доставка', inventory: 'Баланс', undo_delivery: 'Скасування', batch_create: 'Нова партія' };
+      const typeNames = { delivery: 'Доставка', inventory: 'Баланс', undo_delivery: 'Скасування', batch_create: 'Нова партія', batch_reset: 'Обнулення (нова партія)' };
       const logsHtml = filteredLogs.length ? `<table class="pdf-table"><thead><tr><th>Дата</th><th>Тип</th><th>Магазин</th><th>Матеріал</th><th class="pdf-num">Зміна</th><th>Коментар</th></tr></thead><tbody>
         ${filteredLogs.slice(0, 60).map((l) => `<tr><td style="white-space:nowrap;">${fmtDate(l.date)}</td><td>${esc(typeNames[l.type] || l.type)}</td><td>${esc(l.storeName || '—')}</td><td>${esc(l.materialName || '—')}</td><td class="pdf-num" style="font-weight:700; color:${l.delta > 0 ? '#059669' : (l.delta < 0 ? '#E11D48' : '#334155')};">${l.delta > 0 ? '+' : ''}${fmtNum(l.delta)}</td><td>${esc(l.note || '')}</td></tr>`).join('')}
       </tbody></table>${filteredLogs.length > 60 ? `<div style="font-size:9px; color:#64748B; margin-top:4px;">Показано останні 60 із ${filteredLogs.length} записів журналу.</div>` : ''}` : `<div style="color:#64748B; font-size:10.5px;">За обраний період операцій у журналі немає.</div>`;
@@ -2979,6 +3821,16 @@
             <div class="pdf-chart-card"><div class="pdf-chart-title">Наповненість магазинів (од. POSM)</div>${storeTotals.slice().sort((a, b) => b.total - a.total).slice(0, 8).map((x) => `<div class="pdf-bar-row"><div class="pdf-bar-head"><span class="pdf-bar-name">${esc(x.store.name)}</span><span><strong>${fmtNum(x.total)}</strong></span></div><div class="pdf-bar-track"><div class="pdf-bar-fill green" style="width:${Math.round((x.total / maxStore) * 100)}%;"></div></div></div>`).join('') || '<div style="color:#94A3B8; font-size:10px;">Немає даних</div>'}</div>
           </div></div>` : ''}
           ${opts.sections.matrix ? `<div class="pdf-section"><h2><span>Залишки по магазинах</span><span style="font-size:10px; color:#64748B; font-weight:600;">${stores.length} × ${materials.length}</span></h2>${matrixHtml}</div>` : ''}
+          ${(() => {
+            if (!opts.sections.surfaces) return '';
+            const srfSum = summarizeSurfaces(stores, srfFlt, 'full');
+            if (!srfSum.totalQty) return '';
+            return `<div class="pdf-section"><h2><span>Рекламні площини (потреба)</span><span style="font-size:10px; color:#64748B; font-weight:600;">${fmtNum(srfSum.totalQty)} шт. · ${fmtNum(srfSum.matchingStoresCount)} маг.</span></h2>
+              <table class="pdf-table"><thead><tr><th>Тип</th><th>Вид</th><th>Розмір</th><th class="pdf-num">Кількість</th><th>Магазини</th></tr></thead><tbody>
+                ${srfSum.items.map((it) => `<tr><td>${esc(it.type || '—')}</td><td><strong>${esc(it.kind || '—')}</strong></td><td>${esc(it.size || '—')}</td><td class="pdf-num" style="font-weight:800; color:#3730A3;">${fmtNum(it.qty)}</td><td>${it.stores.map((st) => `${esc(st.store.name)} (×${fmtNum(st.qty)})`).join(', ')}</td></tr>`).join('')}
+                <tr class="total-row"><td colspan="3">Усього площин</td><td class="pdf-num" style="color:#3730A3;">${fmtNum(srfSum.totalQty)}</td><td>${fmtNum(srfSum.matchingStoresCount)} маг.</td></tr>
+              </tbody></table></div>`;
+          })()}
           ${opts.sections.batches ? `<div class="pdf-section"><h2><span>Партії та доставки</span><span style="font-size:10px; color:#64748B; font-weight:600;">${filteredBatches.length} партій</span></h2>${batchesHtml}</div>` : ''}
           ${opts.sections.logs ? `<div class="pdf-section"><h2><span>Журнал операцій за період</span><span style="font-size:10px; color:#64748B; font-weight:600;">${filteredLogs.length} подій</span></h2>${logsHtml}</div>` : ''}
           ${opts.sections.photos && photosToInclude.length ? `<div class="pdf-section"><h2><span>Фотоматеріали</span><span style="font-size:10px; color:#64748B; font-weight:600;">${photosToInclude.length} фото</span></h2><div class="pdf-photo-grid">${photosToInclude.slice(0, 16).map((p) => `<div class="pdf-photo-card"><img src="${p.src}" alt=""><div class="pdf-photo-cap">${esc(p.cap)}</div></div>`).join('')}</div></div>` : ''}
@@ -3017,12 +3869,23 @@
                 <button class="seg-btn ${opts.orientation === 'landscape' ? 'active' : ''}" data-pdf-orient="landscape">Альбомна (A4)</button>
               </div>
               <div style="display:grid; grid-template-columns:repeat(2,1fr); gap:2px 8px;">
-                ${[['kpi','KPI зведення'],['charts','Графіки'],['matrix','Таблиця залишків'],['batches','Партії та доставки'],['logs','Журнал руху'],['photos','Мініатюри фото']].map(([k, lbl]) => `<label class="check-row" style="font-size:12.5px; padding:3px 0;"><input type="checkbox" data-pdf-sec="${k}" ${opts.sections[k] ? 'checked' : ''}><span>${lbl}</span></label>`).join('')}
+                ${[['kpi','KPI зведення'],['charts','Графіки'],['matrix','Таблиця залишків'],['batches','Партії та доставки'],['logs','Журнал руху'],['surfaces','Площини (потреба)'],['photos','Мініатюри фото']].map(([k, lbl]) => `<label class="check-row" style="font-size:12.5px; padding:3px 0;"><input type="checkbox" data-pdf-sec="${k}" ${opts.sections[k] ? 'checked' : ''}><span>${lbl}</span></label>`).join('')}
               </div>
             </div>
             <div class="filter-box">
-              <div class="filter-box-head"><span>Магазини</span><div class="flex-gap"><button class="mini-link" id="pdf-st-all">Усі</button><button class="mini-link" id="pdf-st-none">Жодного</button></div></div>
-              <div class="chips-wrap" id="pdf-st-chips">${state.stores.length ? state.stores.map((s) => `<button class="chip ${(!opts.storeIds || opts.storeIds.includes(s.id)) ? 'active' : ''}" data-pdf-st="${esc(s.id)}" style="padding:5px 10px; font-size:11.5px;">${esc(s.name)}</button>`).join('') : '<span class="text-sm text-muted">Немає магазинів</span>'}</div>
+              <div class="filter-box-head"><span>Магазини та площини</span><div class="flex-gap"><button class="mini-link" id="pdf-st-all">Усі</button><button class="mini-link" id="pdf-st-none">Жодного</button></div></div>
+              <div class="chips-wrap mb-2" id="pdf-st-chips">${state.stores.length ? state.stores.map((s) => `<button class="chip ${(!opts.storeIds || opts.storeIds.includes(s.id)) ? 'active' : ''}" data-pdf-st="${esc(s.id)}" style="padding:5px 10px; font-size:11.5px;">${esc(s.name)}</button>`).join('') : '<span class="text-sm text-muted">Немає магазинів</span>'}</div>
+              ${(() => {
+                const ts = collectUsedSurfaceValues('type');
+                const ks = collectUsedSurfaceValues('kind');
+                const ss = collectUsedSurfaceValues('size');
+                if (!ts.length && !ks.length && !ss.length) return '';
+                return `<div class="surface-filter-grid">
+                  <select class="surface-select" id="pdf-srf-type"><option value="">Усі типи</option>${ts.map((v) => `<option value="${esc(v)}" ${opts.surfaceType === v ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select>
+                  <select class="surface-select" id="pdf-srf-kind"><option value="">Усі види</option>${ks.map((v) => `<option value="${esc(v)}" ${opts.surfaceKind === v ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select>
+                  <select class="surface-select" id="pdf-srf-size"><option value="">Усі розміри</option>${ss.map((v) => `<option value="${esc(v)}" ${opts.surfaceSize === v ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select>
+                </div>`;
+              })()}
             </div>
             <div class="filter-box">
               <div class="filter-box-head"><span>Види POSM${cats.length ? ' / Категорії' : ''}</span><div class="flex-gap"><button class="mini-link" id="pdf-mt-all">Усі</button><button class="mini-link" id="pdf-mt-none">Жодного</button></div></div>
@@ -3092,6 +3955,10 @@
             root.querySelectorAll('[data-pdf-cat]').forEach((c) => c.classList.toggle('active', !!opts.categories && opts.categories.includes(c.dataset.pdfCat)));
             updatePdfPreviewOnly();
           }));
+          [['pdf-srf-type','surfaceType'],['pdf-srf-kind','surfaceKind'],['pdf-srf-size','surfaceSize']].forEach(([elId, key]) => {
+            const el = document.getElementById(elId);
+            if (el) el.addEventListener('change', () => { opts[key] = el.value; updatePdfPreviewOnly(); });
+          });
           document.getElementById('pdf-print-btn').addEventListener('click', printVectorPdf);
           document.getElementById('pdf-save-btn').addEventListener('click', saveRasterPdf);
         }
@@ -3205,13 +4072,24 @@
     }
     function exportCSV() {
       const escCsv = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-      const rows = [['Магазин','Код точки','Адреса','Матеріал (POSM)','Категорія','Артикул','Кількість','Од. виміру'].map(escCsv).join(';')];
+      const rows = [['Магазин','Код точки','Адреса','Матеріал (POSM)','Категорія','Артикул','Кількість','Од. виміру','Дата відвантаження'].map(escCsv).join(';')];
       state.stores.forEach((s) => state.materials.forEach((m) => {
         const q = getInvQty(s.id, m.id);
-        if (q > 0) rows.push([s.name, s.code || '', s.address || '', m.name, m.category || '', m.sku || '', q, m.unit || 'шт.'].map(escCsv).join(';'));
+        if (q > 0) rows.push([s.name, s.code || '', s.address || '', m.name, m.category || '', m.sku || '', q, m.unit || 'шт.', fmtDate(getShipmentDate(s.id, m.id))].map(escCsv).join(';'));
       }));
       downloadBlob('\uFEFF' + rows.join('\r\n'), `posm-oblik-zalyshky-${todayISO()}.csv`, 'text/csv;charset=utf-8');
       toast('CSV для Excel збережено', 'success');
+    }
+    function exportSurfacesCSV(flt = null) {
+      const escCsv = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      const rows = [['Магазин','Код точки','Адреса','Тип площини','Вид','Розмір','Кількість (шт.)','Примітка'].map(escCsv).join(';')];
+      state.stores.forEach((s) => {
+        getMatchingSurfaces(s, flt).forEach((sf) => {
+          rows.push([s.name, s.code || '', s.address || '', sf.type || '', sf.kind || '', sf.size || '', sf.qty, sf.note || ''].map(escCsv).join(';'));
+        });
+      });
+      downloadBlob('\uFEFF' + rows.join('\r\n'), `posm-oblik-ploshchyny-${todayISO()}.csv`, 'text/csv;charset=utf-8');
+      toast('CSV площин збережено', 'success');
     }
     function exportBatchesCSV() {
       const escCsv = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
@@ -3288,6 +4166,7 @@
             <button class="menu-item" id="menu-imp-json"><div class="menu-item-left"><div class="menu-icon" style="background:var(--surface-2); color:var(--text);">${ICONS.upload}</div><div><div class="menu-label">Імпорт JSON (відновити)</div><div class="menu-desc">Завантажити раніше збережений файл</div></div></div>${ICONS.chevronR}</button>
             <button class="menu-item" id="menu-exp-csv"><div class="menu-item-left"><div class="menu-icon" style="background:var(--surface-2); color:var(--text);">${ICONS.table}</div><div><div class="menu-label">Експорт залишків у CSV</div><div class="menu-desc">Для Excel (UTF-8, кирилиця)</div></div></div>${ICONS.chevronR}</button>
             <button class="menu-item" id="menu-exp-batches-csv"><div class="menu-item-left"><div class="menu-icon" style="background:var(--surface-2); color:var(--text);">${ICONS.truck}</div><div><div class="menu-label">Експорт партій у CSV</div><div class="menu-desc">Історія поставок по магазинах</div></div></div>${ICONS.chevronR}</button>
+            <button class="menu-item" id="menu-exp-srf-csv"><div class="menu-item-left"><div class="menu-icon" style="background:var(--surface-2); color:var(--text);">${ICONS.layers}</div><div><div class="menu-label">Експорт площин у CSV</div><div class="menu-desc">Типи, види, розміри по магазинах</div></div></div>${ICONS.chevronR}</button>
           </div>
           <div class="menu-group-title">Управління даними</div>
           <div class="menu-group">
@@ -3316,6 +4195,7 @@
           document.getElementById('menu-imp-json').addEventListener('click', () => { closeModal(); document.getElementById('hidden-json-input').click(); });
           document.getElementById('menu-exp-csv').addEventListener('click', exportCSV);
           document.getElementById('menu-exp-batches-csv').addEventListener('click', exportBatchesCSV);
+          document.getElementById('menu-exp-srf-csv').addEventListener('click', () => exportSurfacesCSV(null));
           document.getElementById('menu-cats').addEventListener('click', () => { closeModal(); openCategoriesModal(); });
           document.getElementById('menu-seed-demo').addEventListener('click', () => confirmModal({
             title: 'Завантажити демо-дані?', message: 'Усі поточні дані буде замінено тестовим прикладом (4 магазини, 5 POSM, 2 партії).',
